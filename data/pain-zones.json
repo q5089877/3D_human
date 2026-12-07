@@ -1,0 +1,226 @@
+[
+    {
+        "id": "pz_temple_headache",
+        "title": "太陽穴 / 眼周抽痛",
+        "broadZone": "head_neck",
+        "quickSymptom": "緊縮性頭痛",
+        "keywords": ["頭痛", "偏頭痛", "太陽穴", "眼壓高", "眼眶痛", "磨牙"],
+        "matchKeywords": ["temporalis", "masseter", "frontalis", "orbicularis"],
+        "culprits": [
+            { "id": "culprit_temporalis", "role": "local", "tag": "局部緊咬過勞" },
+            { "id": "culprit_scm", "role": "referred", "tag": "側頸轉移痛真兇" },
+            { "id": "culprit_suboccipital", "role": "deep", "tag": "後腦深層牽引" }
+        ]
+    },
+    {
+        "id": "pz_occipital_neck",
+        "title": "後腦勺 / 後頸僵硬",
+        "broadZone": "head_neck",
+        "keywords": ["後腦勺痛", "低頭族", "脖子緊", "風池", "頭暈", "緊縮性頭痛"],
+        "matchKeywords": ["splenius", "semispinalis", "sternocleidomastoid", "occipit", "cervical", "scalene"],
+        "culprits": [
+            { "id": "culprit_suboccipital", "role": "deep", "tag": "低頭深層夾擊" },
+            { "id": "culprit_scm", "role": "local", "tag": "側頸前傾代償" },
+            { "id": "culprit_upper_trapezius", "role": "referred", "tag": "肩膀往上拉扯" }
+        ]
+    },
+    {
+        "id": "pz_shoulder_neck",
+        "title": "肩頸僵硬 / 落枕",
+        "broadZone": "torso",
+        "quickSymptom": "肩頸僵硬",
+        "keywords": ["肩頸痠痛", "落枕", "脖子不能轉", "肩膀硬", "聳肩", "肩井"],
+        "matchKeywords": ["trapezius", "levator_scapulae"],
+        "culprits": [
+            { "id": "culprit_upper_trapezius", "role": "local", "tag": "表層聳肩硬塊" },
+            { "id": "culprit_levator_scapulae", "role": "deep", "tag": "深層落枕元兇" },
+            { "id": "culprit_pec_minor", "role": "referred", "tag": "前胸圓肩拉垮" }
+        ]
+    },
+    {
+        "id": "pz_scapula_medial",
+        "title": "肩胛骨內側（膏肓痛）",
+        "broadZone": "torso",
+        "quickSymptom": "膏肓痛",
+        "keywords": ["膏肓痛", "上背痛", "肩胛骨痛", "背刺痛", "圓肩", "駝背"],
+        "matchKeywords": ["rhomboid", "serratus_posterior", "thoracic"],
+        "culprits": [
+            { "id": "culprit_rhomboid", "role": "local", "tag": "局部被拉長缺血" },
+            { "id": "culprit_pec_minor", "role": "referred", "tag": "前胸太緊往前拉" },
+            { "id": "culprit_levator_scapulae", "role": "deep", "tag": "頸肩交界向下痛" }
+        ]
+    },
+    {
+        "id": "pz_chest_front",
+        "title": "前胸緊繃 / 圓肩前扣",
+        "broadZone": "torso",
+        "keywords": ["胸悶", "前胸緊", "圓肩", "駝背", "手麻", "中府", "膻中"],
+        "matchKeywords": ["pectoralis", "sternum", "clavicle", "subclavius"],
+        "culprits": [
+            { "id": "culprit_pec_minor", "role": "deep", "tag": "深層圓肩元兇" },
+            { "id": "culprit_pec_major", "role": "local", "tag": "表層前胸緊縮" }
+        ]
+    },
+    {
+        "id": "pz_shoulder_outer",
+        "title": "肩膀外側 / 抬手卡痛",
+        "broadZone": "upper_limb",
+        "keywords": ["肩膀痛", "抬手痛", "五十肩", "肩夾擠", "側睡肩膀痛"],
+        "matchKeywords": ["deltoid", "supraspinatus", "infraspinatus", "teres", "subscapularis", "scapula"],
+        "culprits": [
+            { "id": "culprit_supraspinatus", "role": "deep", "tag": "深層抬手夾擠" },
+            { "id": "culprit_deltoid", "role": "local", "tag": "外側表層過勞" },
+            { "id": "culprit_pec_minor", "role": "referred", "tag": "圓肩卡住空間" }
+        ]
+    },
+    {
+        "id": "pz_upper_arm_back",
+        "title": "上臂後側 / 肘後痛",
+        "broadZone": "upper_limb",
+        "keywords": ["手臂後側痛", "手肘後面痛", "三頭肌痛", "撐桌痛"],
+        "matchKeywords": ["triceps", "anconeus", "olecranon"],
+        "culprits": [
+            { "id": "culprit_triceps", "role": "local", "tag": "上臂後側過勞" },
+            { "id": "culprit_forearm_extensors", "role": "referred", "tag": "前臂連動拉扯" }
+        ]
+    },
+    {
+        "id": "pz_elbow_outer",
+        "title": "手肘外側 / 前臂背側（網球肘）",
+        "broadZone": "upper_limb",
+        "quickSymptom": "滑鼠手/網球肘",
+        "keywords": ["網球肘", "手肘外側痛", "前臂痠", "滑鼠手", "打字手痠", "扭毛巾痛"],
+        "matchKeywords": ["brachioradialis", "extensor_carpi", "extensor_digitorum", "supinator", "biceps_brachii", "brachialis"],
+        "culprits": [
+            { "id": "culprit_forearm_extensors", "role": "local", "tag": "伸腕肌群過勞" },
+            { "id": "culprit_hand_thumb", "role": "referred", "tag": "虎口抓握連動" }
+        ]
+    },
+    {
+        "id": "pz_forearm_wrist_inner",
+        "title": "前臂內側 / 手腕痠麻（腕隧道）",
+        "broadZone": "upper_limb",
+        "keywords": ["滑鼠手", "腕隧道", "手腕痛", "手指麻", "內關"],
+        "matchKeywords": ["palmaris", "flexor_carpi", "flexor_digitorum", "pronator", "carpal"],
+        "culprits": [
+            { "id": "culprit_forearm_flexors", "role": "local", "tag": "屈腕肌群緊繃" },
+            { "id": "culprit_pec_minor", "role": "referred", "tag": "胸口壓迫神經源頭" }
+        ]
+    },
+    {
+        "id": "pz_hand_thumb",
+        "title": "虎口 / 大拇指根部（媽媽手）",
+        "broadZone": "upper_limb",
+        "keywords": ["媽媽手", "滑手機手痛", "虎口痛", "合谷", "大拇指痛"],
+        "matchKeywords": ["interosseous", "interossei", "pollicis", "thenar", "metacarpal", "hand"],
+        "culprits": [
+            { "id": "culprit_hand_thumb", "role": "local", "tag": "虎口肌群疲勞" },
+            { "id": "culprit_forearm_extensors", "role": "referred", "tag": "前臂向上代償" }
+        ]
+    },
+    {
+        "id": "pz_low_back",
+        "title": "久坐腰痠 / 下背痛",
+        "broadZone": "torso",
+        "quickSymptom": "久坐腰痠",
+        "keywords": ["腰痛", "下背痛", "閃到腰", "久坐腰痠", "腎俞", "挺不直"],
+        "matchKeywords": ["erector_spinae", "iliocostalis", "longissimus", "quadratus_lumborum", "latissimus", "lumbar", "thoracolumbar"],
+        "culprits": [
+            { "id": "culprit_erector_ql", "role": "deep", "tag": "脊椎旁與腰方肌過載" },
+            { "id": "culprit_iliopsoas", "role": "referred", "tag": "前側髂腰肌拉扯腰椎" },
+            { "id": "culprit_glute_med", "role": "referred", "tag": "臀部外上側轉移痛" }
+        ]
+    },
+    {
+        "id": "pz_hip_groin",
+        "title": "鼠蹊部 / 髖前側緊繃卡痛",
+        "broadZone": "pelvis_glute",
+        "keywords": ["髂肌", "髂腰肌", "鼠蹊部痛", "髖關節前側痛", "久坐站不直", "抬腿卡住"],
+        "matchKeywords": ["iliacus", "psoas", "iliopsoas", "pectineus", "inguinal"],
+        "culprits": [
+            { "id": "culprit_iliopsoas", "role": "deep", "tag": "久坐髖屈肌縮短" },
+            { "id": "culprit_quads", "role": "referred", "tag": "大腿前側連動拉扯" },
+            { "id": "culprit_erector_ql", "role": "referred", "tag": "連動下背代償緊繃" }
+        ]
+    },
+    {
+        "id": "pz_abdomen",
+        "title": "腹部緊縮 / 胃脹核心無力",
+        "broadZone": "torso",
+        "keywords": ["胃脹", "肚子緊", "核心無力", "骨盆前傾", "中脘", "氣海"],
+        "matchKeywords": ["rectus_abdominis", "oblique", "transversus", "linea_alba"],
+        "culprits": [
+            { "id": "culprit_rectus_abdominis", "role": "local", "tag": "前側核心緊縮" },
+            { "id": "culprit_iliopsoas", "role": "deep", "tag": "深層髂腰肌拉扯" },
+            { "id": "culprit_erector_ql", "role": "referred", "tag": "前後拮抗下背代償" }
+        ]
+    },
+    {
+        "id": "pz_glute_sciatica",
+        "title": "屁股深處痠痛 / 放射大腿麻",
+        "broadZone": "pelvis_glute",
+        "keywords": ["屁股痛", "坐骨神經痛", "梨狀肌", "翹二郎腿", "臀部麻", "環跳"],
+        "matchKeywords": ["gluteus", "piriformis", "obturator", "gemellus", "pelvis", "sacrum", "ilium"],
+        "culprits": [
+            { "id": "culprit_piriformis", "role": "deep", "tag": "深層夾擊坐骨神經" },
+            { "id": "culprit_glute_med", "role": "deep", "tag": "臀外上側無力緊繃" },
+            { "id": "culprit_erector_ql", "role": "referred", "tag": "腰椎源頭牽引" }
+        ]
+    },
+    {
+        "id": "pz_thigh_outer",
+        "title": "大腿外側緊繃 / 膝外側痛（跑者膝）",
+        "broadZone": "thigh_knee",
+        "keywords": ["跑者膝", "髂脛束", "大腿外側痛", "膝蓋外側痛", "風市"],
+        "matchKeywords": ["vastus_lateralis", "tensor_fasciae", "fascia_lata", "iliotibial"],
+        "culprits": [
+            { "id": "culprit_itb_vastus", "role": "local", "tag": "外側筋膜與肌群過緊" },
+            { "id": "culprit_glute_med", "role": "referred", "tag": "臀中肌無力代償" }
+        ]
+    },
+    {
+        "id": "pz_thigh_front_knee",
+        "title": "大腿前側 / 上下樓梯膝前痛",
+        "broadZone": "thigh_knee",
+        "keywords": ["膝蓋痛", "上下樓梯痛", "深蹲膝痛", "大腿前側緊", "血海", "梁丘"],
+        "matchKeywords": ["rectus_femoris", "vastus_medialis", "vastus_intermedius", "sartorius", "patella", "adductor", "gracilis"],
+        "culprits": [
+            { "id": "culprit_quads", "role": "local", "tag": "股四頭肌拉扯膝蓋骨" },
+            { "id": "culprit_itb_vastus", "role": "referred", "tag": "外側張力拉偏軌跡" }
+        ]
+    },
+    {
+        "id": "pz_thigh_back_popliteal",
+        "title": "大腿後側 / 膝蓋後方緊繃",
+        "broadZone": "thigh_knee",
+        "keywords": ["大腿後側緊", "膝蓋後面痛", "膕窩緊", "委中"],
+        "matchKeywords": ["biceps_femoris", "semitendinosus", "semimembranosus", "popliteus"],
+        "culprits": [
+            { "id": "culprit_hamstrings", "role": "local", "tag": "久坐腿後側縮短" },
+            { "id": "culprit_piriformis", "role": "referred", "tag": "臀部神經放射下來" }
+        ]
+    },
+    {
+        "id": "pz_calf_front",
+        "title": "小腿前側痠脹（逛街／跑步前脛痛）",
+        "broadZone": "calf_foot",
+        "keywords": ["小腿前面痛", "夾脛症", "逛街腿痠", "足三里"],
+        "matchKeywords": ["tibialis_anterior", "extensor_digitorum_longus", "extensor_hallucis", "tibia"],
+        "culprits": [
+            { "id": "culprit_tibialis_anterior", "role": "local", "tag": "脛前肌落地過勞" },
+            { "id": "culprit_gastrocnemius", "role": "referred", "tag": "後側太緊迫使前側出力" }
+        ]
+    },
+    {
+        "id": "pz_calf_back_foot",
+        "title": "小腿肚緊繃抽筋 / 跟腱足底痛",
+        "broadZone": "calf_foot",
+        "quickSymptom": "小腿腫脹疲勞",
+        "keywords": ["小腿痛", "小腿抽筋", "水腫", "跟腱痛", "足底筋膜炎", "久站", "承山", "崑崙"],
+        "matchKeywords": ["gastrocnemius", "soleus", "calcaneal", "fibularis", "peroneus", "plantar", "ankle", "foot"],
+        "culprits": [
+            { "id": "culprit_gastrocnemius", "role": "local", "tag": "小腿肚僵硬拉扯足底" },
+            { "id": "culprit_hamstrings", "role": "referred", "tag": "腿後側筋膜鏈連帶" }
+        ]
+    }
+]

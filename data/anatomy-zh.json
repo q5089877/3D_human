@@ -1,0 +1,96 @@
+{
+    "commonAnatomyZh": {
+        "brachialfascia": "上臂筋膜（臂筋膜）",
+        "antebrachialfascia": "前臂筋膜",
+        "fascialata": "闊筋膜（大腿外側髂脛束）",
+        "iliotibialtract": "髂脛束（大腿外側）",
+        "cruralfascia": "小腿筋膜",
+        "thoracolumbarfascia": "胸腰筋膜（下背部）",
+        "pectoralfascia": "胸肌筋膜",
+        "glutealfascia": "臀部筋膜",
+        "plantaraponeurosis": "足底筋膜",
+        "palmaraponeurosis": "掌腱膜",
+        "deltoid": "三角肌（肩膀外側）",
+        "supraspinatus": "棘上肌（肩胛骨上方深層）",
+        "infraspinatus": "棘下肌（肩胛骨背面）",
+        "subscapularis": "肩胛下肌（肩胛骨內面）",
+        "levatorscapulae": "提肩胛肌（頸側至肩胛上角）",
+        "rhomboidmajor": "大菱形肌（肩胛骨內側）",
+        "rhomboidminor": "小菱形肌（肩胛骨內側上方）",
+        "scalene": "斜角肌（頸部深層側邊）",
+        "bicepsbrachii": "肱二頭肌（上臂前側）",
+        "tricepsbrachii": "肱三頭肌（上臂後側）",
+        "brachialis": "肱肌（上臂深層）",
+        "brachioradialis": "肱橈肌（前臂外側）",
+        "trapezius": "斜方肌（肩頸與上背）",
+        "latissimusdorsi": "背闊肌（中下背部）",
+        "pectoralismajor": "胸大肌（前胸表層）",
+        "pectoralisminor": "胸小肌（前胸深層）",
+        "rectusabdominis": "腹直肌（前腹）",
+        "externaloblique": "腹外斜肌（側腹）",
+        "quadratuslumborum": "腰方肌（下背深層側邊）",
+        "erectorspinae": "豎脊肌（脊椎兩側）",
+        "iliopsoas": "髂腰肌（深層髖屈肌）",
+        "iliacus": "髂肌（骨盆內側深層髖屈肌）",
+        "psoas": "腰大肌（深層核心）",
+        "gluteusmaximus": "臀大肌（臀部表層）",
+        "gluteusmedius": "臀中肌（臀部外上方）",
+        "piriformis": "梨狀肌（臀部深層）",
+        "rectusfemoris": "股直肌（大腿前側）",
+        "vastuslateralis": "股外側肌（大腿前外側）",
+        "vastusmedialis": "股內側肌（大腿前內側）",
+        "bicepsfemoris": "股二頭肌（大腿後外側）",
+        "semitendinosus": "半腱肌（大腿後內側）",
+        "sartorius": "縫匠肌（大腿斜向）",
+        "gastrocnemius": "腓腸肌（小腿肚）",
+        "soleus": "比目魚肌（小腿深層）",
+        "tibialisanterior": "脛前肌（小腿前外側）",
+        "sternocleidomastoid": "胸鎖乳突肌（頸部兩側）",
+        "temporalis": "顳肌（太陽穴周圍）",
+        "masseter": "咬肌（臉頰下顎）"
+    },
+    "zoneFallbackInfo": {
+        "head_neck": {
+            "region": "頭頸肌群區",
+            "why": "長時間低頭滑手機、用眼過度或精神緊繃，導致頭頸部肌肉持續收縮並壓迫末梢神經。",
+            "locate": "沿著痛點周圍以指腹輕觸，尋找特別緊硬或按壓會微痠脹的結節。",
+            "method": "指腹輕柔按揉 60 秒（力道 5/10），再緩慢做頸部側傾伸展 20 秒。",
+            "fallbackCulpritId": "culprit_suboccipital"
+        },
+        "torso": {
+            "region": "肩背與胸腹軀幹區",
+            "why": "久坐駝背、圓肩或核心無力，使肩背與腰部肌筋膜長期處於過載張力而產生激痛點。",
+            "locate": "以對側手或網球靠牆，在痠痛處周圍慢慢滾動找到最痠的點。",
+            "method": "定點深呼吸壓迫 30～60 秒，起身擴胸深呼吸 5 次並熱敷 15 分鐘。",
+            "fallbackCulpritId": "culprit_upper_trapezius"
+        },
+        "upper_limb": {
+            "region": "上臂、前臂與手掌區",
+            "why": "長期用滑鼠、打字或重複抓握提重物，導致前臂伸屈肌群與手部肌腱疲勞發炎。",
+            "locate": "手肘外側或前臂肌肉最厚處，輕壓可摸到條索狀緊繃肌束。",
+            "method": "另一手大拇指垂直深按並輕柔橫向撥動 30 秒，再伸直手臂拉筋 20 秒。",
+            "fallbackCulpritId": "culprit_forearm_extensors"
+        },
+        "pelvis_glute": {
+            "region": "骨盆與深層臀肌區",
+            "why": "久坐硬椅或翹二郎腿造成臀肌與深層梨狀肌僵硬，容易壓迫下方坐骨神經。",
+            "locate": "臀部外側中點凹陷處，坐姿時最容易感到深層痠痛的位置。",
+            "method": "坐姿做「4 字伸展」（痛側腳踝跨在另一膝蓋上，挺背前傾 30 秒），搭配網球滾壓。",
+            "fallbackCulpritId": "culprit_piriformis"
+        },
+        "thigh_knee": {
+            "region": "大腿與膝關節周邊區",
+            "why": "久坐髖屈肌縮短，或跑步、深蹲過度使股四頭肌與外側髂脛束緊繃拉扯膝蓋。",
+            "locate": "大腿前側或外側中段，順著肌肉纖維由上往下摸找硬塊。",
+            "method": "用滾筒或指節由上往下推按 60 秒，並拉伸大腿前後側各 30 秒。",
+            "fallbackCulpritId": "culprit_itb_vastus"
+        },
+        "calf_foot": {
+            "region": "小腿與足踝肌腱區",
+            "why": "久站、穿硬底鞋或跑步過量造成小腿循環不良、僵硬緊繃，進而拉扯跟腱與足底。",
+            "locate": "小腿肚正後方肌肉交界處，或脛骨外側前緣肌肉隆起處。",
+            "method": "雙手拇指由下往上推揉 60 秒，再弓箭步靠牆伸展小腿後側 30 秒。",
+            "fallbackCulpritId": "culprit_gastrocnemius"
+        }
+    }
+}

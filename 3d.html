@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 人體痛點與穴道即時診斷系統 (OOP + MVP 架構版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            background-color: #090d16;
+        }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        #canvas-container { width: 100vw; height: 100dvh; position: relative; }
+        canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+
+        input[type=range].xray-slider {
+            -webkit-appearance: none;
+            background: rgba(51, 65, 85, 0.85);
+            height: 6px;
+            border-radius: 999px;
+        }
+        input[type=range].xray-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f8fafc;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- 3D 渲染主畫布 -->
+    <div id="canvas-container"></div>
+
+    <!-- 載入進度 HUD -->
+    <div id="loading-hud" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md transition-opacity duration-300 px-4">
+        <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-5 sm:p-6 w-full max-w-sm shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-white" id="loading-title">正在載入 Z-Anatomy 醫學模型</span>
+                <span class="text-xs font-mono text-emerald-400" id="loading-percent">0%</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3" id="loading-subtitle">從雲端 CDN 取得 Draco 壓縮肌肉與骨骼網格...</p>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="loading-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div class="mt-3 text-[11px] text-slate-500 flex justify-between">
+                <span>模型授權: Z-Anatomy</span>
+                <span id="loading-mesh-count">0 網格</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 懸浮游標提示標籤 (桌機滑鼠懸停顯示) -->
+    <div id="hover-tooltip" class="fixed pointer-events-none hidden z-40 px-3 py-1.5 rounded-lg bg-slate-900/95 border border-slate-700 shadow-xl backdrop-blur-md text-xs font-medium text-white">
+        <span id="tooltip-badge" class="inline-block w-2 h-2 rounded-full mr-1.5 bg-rose-500"></span>
+        <span id="tooltip-text">點擊檢查此處穴道與原因</span>
+    </div>
+
+    <!-- 頂部控制區 -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-auto z-20 flex flex-col gap-2 sm:w-80 pointer-events-none">
+        <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-amber-500/40 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-hand-pointer text-amber-300 text-[11px]"></i>
+                </div>
+                <div class="truncate">
+                    <div class="text-xs font-bold text-amber-200 truncate">點擊不舒服部位 ➔ 顯示穴道與原因</div>
+                    <div class="hidden sm:block text-[11px] text-slate-300">單指旋轉 · 雙指縮放 · 輕點診斷</div>
+                </div>
+            </div>
+            <button data-action="reset-all" class="sm:hidden shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-slate-200 border border-slate-700" title="重置">
+                <i class="fa-solid fa-rotate-left"></i>
+            </button>
+        </div>
+
+        <div class="pointer-events-auto relative">
+            <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 shadow-xl focus-within:border-sky-500 transition">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs mr-2"></i>
+                <input type="text" id="anatomy-search" placeholder="搜尋穴道或症狀 (如: 合谷、肩井、腰痠)..." class="bg-transparent border-none outline-none text-xs text-white placeholder-slate-400 w-full">
+                <button id="clear-search" class="hidden text-slate-400 hover:text-white text-xs ml-1 p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="search-results" class="hidden mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl max-h-52 overflow-y-auto divide-y divide-slate-800/80"></div>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <button id="btn-restore-hidden" class="hidden shrink-0 px-2.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-[11px] text-sky-300 font-medium shadow-md">
+                <i class="fa-solid fa-eye mr-1"></i>還原剝離 (<span id="hidden-count">0</span>)
+            </button>
+            <button data-symptom="neck_pain" class="symptom-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-900/85 active:bg-slate-700 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 shadow-md backdrop-blur-md transition">肩頸僵硬</button>
+            <button data-symptom="low_back" class="symptom-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-900/85 active:bg-slate-700 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 shadow-md backdrop-blur-md transition">久坐腰痠</button>
+            <button data-symptom="headache" class="symptom-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-900/85 active:bg-slate-700 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 shadow-md backdrop-blur-md transition">緊縮性頭痛</button>
+            <button data-symptom="knee_leg" class="symptom-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-900/85 active:bg-slate-700 hover:bg-slate-800 border border-slate-700/80 text-xs text-slate-200 shadow-md backdrop-blur-md transition">小腿腫脹疲勞</button>
+        </div>
+    </header>
+
+    <!-- 右上角：桌機版快捷縮放與工具列 -->
+    <div class="fixed top-4 right-4 z-20 hidden sm:flex items-center gap-2">
+        <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 shadow-xl">
+            <button data-zoom="-0.8" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="放大">
+                <i class="fa-solid fa-plus text-xs"></i>
+            </button>
+            <button data-zoom="0.8" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="縮小">
+                <i class="fa-solid fa-minus text-xs"></i>
+            </button>
+            <button data-action="reset-all" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="重置視角與標記">
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+            </button>
+        </div>
+        <label class="cursor-pointer bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-sky-500/40 rounded-full px-3.5 py-2 text-xs font-medium text-sky-300 shadow-xl transition flex items-center gap-1.5" title="匯入本地 .GLB 模型">
+            <i class="fa-solid fa-cube"></i> <span>匯入本地 .GLB</span>
+            <input type="file" id="glb-uploader" accept=".glb,.gltf" class="hidden">
+        </label>
+    </div>
+
+    <!-- 底部中央：控制列 -->
+    <div id="bottom-toolbar" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl shadow-2xl w-[calc(100vw-1.5rem)] sm:w-auto max-w-xl transition-opacity duration-200">
+        <div class="flex items-center justify-between w-full sm:w-auto gap-1.5">
+            <div class="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+                <button data-view="front" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">正面</button>
+                <button data-view="back" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">背面</button>
+                <button data-view="side" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">側面</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="toggle-skeleton" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center gap-1">
+                    <i class="fa-solid fa-bone"></i> <span class="hidden md:inline">骨骼</span>
+                </button>
+                <button id="toggle-muscles" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center gap-1">
+                    <i class="fa-solid fa-dumbbell"></i> <span class="hidden md:inline">肌肉</span>
+                </button>
+                <button id="toggle-all-acupoints" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/70 transition flex items-center gap-1" title="顯示全部穴道">
+                    <i class="fa-solid fa-bullseye"></i> <span class="hidden md:inline">全穴位</span>
+                </button>
+                <label class="sm:hidden cursor-pointer px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center gap-1">
+                    <i class="fa-solid fa-cube"></i>
+                    <input type="file" id="glb-uploader-mobile" accept=".glb,.gltf" class="hidden">
+                </label>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 px-3 py-1.5 sm:py-1 bg-slate-950/60 rounded-xl border border-slate-800 w-full sm:w-auto">
+            <span class="text-xs font-medium text-slate-300 flex items-center gap-1 whitespace-nowrap">
+                <i class="fa-regular fa-eye text-sky-400"></i> 透視
+            </span>
+            <input type="range" id="xray-slider" min="0" max="100" value="0" class="xray-slider flex-1 sm:w-32">
+            <span id="xray-value" class="text-xs font-mono text-slate-400 w-9 text-right">0%</span>
+        </div>
+    </div>
+
+    <!-- 響應式診斷抽屜：手機版從底部滑出（Bottom Sheet），桌機版從右側滑出 -->
+    <aside id="info-drawer" class="fixed inset-x-0 bottom-0 h-[52dvh] sm:inset-x-auto sm:top-16 sm:bottom-20 sm:right-4 sm:h-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%] transition-transform duration-300 ease-out">
+        <div id="drawer-drag-handle" class="sm:hidden w-full pt-2 pb-0.5 flex justify-center shrink-0 cursor-pointer">
+            <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+        </div>
+
+        <div class="px-4 py-3 sm:p-4 border-b border-slate-800 bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-900 sm:rounded-t-2xl flex items-start justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                    <span id="detail-acupoint-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/25 text-amber-300 border border-amber-400/40">
+                        <i class="fa-solid fa-bullseye mr-1"></i>此處對應穴道
+                    </span>
+                    <span id="detail-meridian" class="text-xs text-amber-200/80 truncate">手陽明大腸經</span>
+                </div>
+                <h2 id="detail-acupoint-title" class="text-base sm:text-lg font-bold text-white leading-snug truncate">合谷穴 (LI4)</h2>
+                <p id="detail-muscle-sub" class="text-xs text-rose-300 mt-0.5 flex items-center gap-1.5 truncate">
+                    <i class="fa-solid fa-layer-group text-[10px] shrink-0"></i>
+                    <span class="truncate">深層解剖結構：第一背側骨間肌</span>
+                </p>
+            </div>
+            <button id="btn-close-drawer" class="w-9 h-9 sm:w-8 sm:h-8 rounded-xl bg-slate-800 active:bg-slate-700 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 flex items-center gap-2 shrink-0">
+            <button id="btn-hide-mesh" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-800 active:bg-slate-700 hover:bg-slate-700 text-xs text-slate-200 font-medium transition flex items-center justify-center gap-1.5">
+                <i class="fa-regular fa-eye-slash text-sky-400"></i> 剝離此表層肌肉
+            </button>
+            <button id="btn-focus-selection" class="py-1.5 px-3 rounded-lg bg-slate-800 active:bg-slate-700 hover:bg-slate-700 text-xs text-slate-200 font-medium transition flex items-center gap-1" title="拉近檢視此痛點">
+                <i class="fa-solid fa-crosshairs text-emerald-400"></i> <span class="sm:hidden">聚焦</span>
+            </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto flex-1 space-y-3.5 sm:space-y-4 text-sm pb-6">
+            <div class="bg-amber-950/25 rounded-xl p-3 border border-amber-500/30">
+                <h3 class="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-location-crosshairs"></i> 穴道定位與主治特色
+                </h3>
+                <p id="detail-acupoint-loc" class="text-slate-200 leading-relaxed text-xs"></p>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-exclamation text-rose-400"></i> 這裡會不舒服的常見原因
+                </h3>
+                <ul id="detail-issues" class="space-y-1.5 text-xs text-slate-300"></ul>
+            </div>
+
+            <div class="bg-emerald-950/35 border border-emerald-800/40 rounded-xl p-3">
+                <h3 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-hand-holding-medical"></i> 如何按壓與放鬆這個位置
+                </h3>
+                <p id="detail-advice" class="text-xs text-emerald-100/90 leading-relaxed"></p>
+            </div>
+
+            <div id="detail-related-section" class="pt-2 border-t border-slate-800">
+                <h3 class="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-link"></i> 循經遠端搭配穴位 (點擊跳轉)
+                </h3>
+                <div id="detail-related-list" class="grid grid-cols-1 gap-2"></div>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. MODEL LAYER: AnatomyDataModel (醫學與中醫經絡領域資料與知識引擎)
+         * ============================================================================
+         */
+        class AnatomyDataModel {
+            constructor() {
+                this.assetSources = {
+                    muscularGLB: 'https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/public/models/muscular.glb',
+                    skeletonGLB: 'https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/public/models/skeleton.glb',
+                    fallbackMusclesGLB: 'https://raw.githubusercontent.com/Liyucheng1997/242_lab-human-anatomy/main/public/models/muscular.glb',
+                    anatomyJSON: 'https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/src/anatomy.json'
+                };
+
+                this.externalChineseDict = {};
+
+                this.commonAnatomyZh = {
+                    'brachialfascia': '上臂筋膜（臂筋膜）',
+                    'antebrachialfascia': '前臂筋膜',
+                    'fascialata': '闊筋膜（大腿外側髂脛束）',
+                    'iliotibialtract': '髂脛束（大腿外側）',
+                    'cruralfascia': '小腿筋膜',
+                    'thoracolumbarfascia': '胸腰筋膜（下背部）',
+                    'pectoralfascia': '胸肌筋膜',
+                    'glutealfascia': '臀部筋膜',
+                    'plantaraponeurosis': '足底筋膜',
+                    'palmaraponeurosis': '掌腱膜',
+                    'deltoid': '三角肌（肩膀外側）',
+                    'bicepsbrachii': '肱二頭肌（上臂前側）',
+                    'tricepsbrachii': '肱三頭肌（上臂後側）',
+                    'brachialis': '肱肌（上臂深層）',
+                    'brachioradialis': '肱橈肌（前臂外側）',
+                    'trapezius': '斜方肌（肩頸與上背）',
+                    'latissimusdorsi': '背闊肌（中下背部）',
+                    'pectoralismajor': '胸大肌（前胸）',
+                    'pectoralisminor': '胸小肌（前胸深層）',
+                    'rectusabdominis': '腹直肌（前腹）',
+                    'externaloblique': '腹外斜肌（側腹）',
+                    'gluteusmaximus': '臀大肌（臀部表層）',
+                    'gluteusmedius': '臀中肌（臀部外側）',
+                    'piriformis': '梨狀肌（臀部深層）',
+                    'rectusfemoris': '股直肌（大腿前側）',
+                    'vastuslateralis': '股外側肌（大腿前外側）',
+                    'vastusmedialis': '股內側肌（大腿前內側）',
+                    'bicepsfemoris': '股二頭肌（大腿後外側）',
+                    'semitendinosus': '半腱肌（大腿後內側）',
+                    'sartorius': '縫匠肌（大腿斜向）',
+                    'gastrocnemius': '腓腸肌（小腿肚）',
+                    'soleus': '比目魚肌（小腿深層）',
+                    'tibialisanterior': '脛前肌（小腿前外側）',
+                    'sternocleidomastoid': '胸鎖乳突肌（頸部兩側）',
+                    'temporalis': '顳肌（太陽穴周圍）',
+                    'masseter': '咬肌（臉頰下顎）'
+                };
+
+                this.zoneFallbackInfo = {
+                    'head_neck': {
+                        region: '頭顱與頸部肌群區',
+                        causes: ['精神緊繃、用眼過度或長期低頭滑手機，導致頭頸部肌肉過度收縮並壓迫末梢神經。'],
+                        advice: '用指腹輕柔按揉局部酸痛點 1 分鐘，並緩慢做頸部側傾伸展 20 秒。',
+                        fallbackAcu: 'acu_fengchi'
+                    },
+                    'torso': {
+                        region: '胸腹與肩背軀幹區',
+                        causes: ['久坐駝背、圓肩或核心無力，造成胸背或腰部肌筋膜長期承受過度張力而產生激痛點。'],
+                        advice: '起身擴胸深呼吸 5 次，搭配熱敷局部緊繃肌群 15 分鐘。',
+                        fallbackAcu: 'acu_jianjing'
+                    },
+                    'upper_limb': {
+                        region: '上肢、前臂與手掌區',
+                        causes: ['長期使用滑鼠、打字或重複抓握提重物，使前臂伸屈肌群與手部肌腱疲勞發炎。'],
+                        advice: '手臂伸直另一手輕扳手指伸展前臂肌群 20 秒，並按壓曲池穴與合谷穴。',
+                        fallbackAcu: 'acu_quchi'
+                    },
+                    'pelvis_glute': {
+                        region: '骨盆與深層臀肌區',
+                        causes: ['久坐硬椅或翹二郎腿導致臀肌與深層梨狀肌僵硬，容易壓迫下方坐骨神經。'],
+                        advice: '坐姿將痛側腳踝翹在另一膝蓋上（4字伸展），挺直背部身體前傾 30 秒。',
+                        fallbackAcu: 'acu_huantiao'
+                    },
+                    'thigh_knee': {
+                        region: '大腿與膝關節周邊肌群',
+                        causes: ['久坐髖屈肌縮短，或深蹲、跑步過度導致股四頭肌、大腿內收肌或外側闊筋膜（髂脛束）緊繃拉扯膝蓋。'],
+                        advice: '伸展大腿前後側與外側筋膜 30 秒，並按壓大腿外側的風市穴或膝蓋上方的梁丘穴。',
+                        fallbackAcu: 'acu_fengshi'
+                    },
+                    'calf_foot': {
+                        region: '小腿與足踝肌腱區',
+                        causes: ['久站、穿硬底鞋或運動過度使小腿肌群循環不良，容易引起腫脹、抽筋或跟腱拉扯痛。'],
+                        advice: '弓箭步靠牆伸展小腿後側 30 秒，並按壓足三里穴與承山穴促進下肢回流。',
+                        fallbackAcu: 'acu_chengshan'
+                    }
+                };
+
+                this.symptomMap = {
+                    'neck_pain': 'acu_jianjing',
+                    'low_back': 'acu_shenshu',
+                    'headache': 'acu_fengchi',
+                    'knee_leg': 'acu_chengshan'
+                };
+
+                this.acupointDB = [
+                    {
+                        id: 'acu_taiyang', zone: 'head_neck', name: '太陽穴 (EX-HN5)', meridian: '經外奇穴 · 頭側顳部', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['temporalis'], offsetRatio: [0, -0.15, 0.35], rayDir: [1, 0, 0.2],
+                        location: '位於前額兩側，眉梢與外眼角之間向後約一橫指的凹陷處（深層為顳肌）。',
+                        issues: [
+                            '長期用眼過度、盯電腦螢幕或精神緊繃，導致顳肌與眼周筋膜持續收縮。',
+                            '睡眠不足、偏頭痛或習慣性無意識咬緊牙關（磨牙）引發的太陽穴脹痛。'
+                        ],
+                        advice: '用雙手中指指腹輕柔按壓太陽穴，順時針與逆時針各畫圈揉動 30 秒，直到感覺緊繃感消散。',
+                        relatedIds: ['acu_fengchi', 'acu_hegu']
+                    },
+                    {
+                        id: 'acu_fengchi', zone: 'head_neck', name: '風池穴 (GB20)', meridian: '足少陽膽經 · 後頸枕骨下', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['splenius_capitis', 'semispinalis_capitis', 'sternocleidomastoid'], offsetRatio: [0, 0.38, -0.2], rayDir: [0.3, 0, -1],
+                        location: '後頸部枕骨下方，胸鎖乳突肌與斜方肌上端之間的明顯凹陷處，與耳垂齊平。',
+                        issues: [
+                            '低頭族頭號痛點：長時間低頭滑手機使枕下肌群過度拉扯，壓迫枕大神經引發「後腦勺抽痛」與偏頭痛。',
+                            '冷氣直吹後頸導致風寒束表、落枕或眼睛乾澀疲勞。'
+                        ],
+                        advice: '雙手十指交扣抱住後腦勺，用兩手大拇指指腹向上頂按風池穴凹陷處 1 分鐘，感覺微酸脹即可。',
+                        relatedIds: ['acu_jianjing', 'acu_hegu']
+                    },
+                    {
+                        id: 'acu_jianjing', zone: 'torso', name: '肩井穴 (GB21)', meridian: '足少陽膽經 · 肩膀最高點', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['trapezius'], offsetRatio: [0.45, 0.35, 0], rayDir: [0, 1, -0.3],
+                        location: '位於肩膀最高處，大椎穴（第七頸椎下）與肩峰端連線的中點（上斜方肌肌腹正中）。',
+                        issues: [
+                            '壓力大無意識聳肩、打字時手肘無支撐，造成上斜方肌長期處於等長收縮、血液循環不良而形成硬塊。',
+                            '嚴重緊繃時會向上放射引起頸部僵硬與緊縮性頭痛（孕婦禁重按此穴）。'
+                        ],
+                        advice: '用對側手的食指、中指與無名指併攏，垂直向下按壓並拿捏肩井穴 1～2 分鐘，搭配溫熱毛巾熱敷。',
+                        relatedIds: ['acu_fengchi', 'acu_gaohuang']
+                    },
+                    {
+                        id: 'acu_gaohuang', zone: 'torso', name: '膏肓穴 (BL43)', meridian: '足太陽膀胱經 · 肩胛骨內側', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['rhomboid_major', 'rhomboid'], offsetRatio: [0, 0, -0.2], rayDir: [0.2, 0, -1],
+                        location: '背部第四胸椎棘突下，旁開 3 寸（約四橫指寬），緊貼肩胛骨內側緣（深層為菱形肌）。',
+                        issues: [
+                            '俗稱「膏肓痛」：圓肩駝背使背部菱形肌長期被拉長而缺血無力，產生深層刺痛或酸麻感。',
+                            '胸悶氣短、久坐辦公後上背部像背著一塊石頭般沉重。'
+                        ],
+                        advice: '雙手十指交扣向前推、背部拱起拉開肩胛骨，或靠牆用網球滾壓肩胛骨內側縫隙 1 分鐘。',
+                        relatedIds: ['acu_jianjing', 'acu_danzhong']
+                    },
+                    {
+                        id: 'acu_danzhong', zone: 'torso', name: '膻中穴 (CV17)', meridian: '任脈 · 胸口正中央', viewSide: 'front',
+                        bilateral: false, meshKeywords: ['sternum', 'pectoralis_major'], offsetRatio: [0, 0, 0.3], rayDir: [0, 0, 1],
+                        location: '前正中線上，兩乳頭連線的中點，胸骨正中央凹陷處。',
+                        issues: [
+                            '長期駝背含胸導致胸大肌與胸肋筋膜緊繃，按壓時會有明顯刺痛感。',
+                            '情緒壓力焦慮、自律神經失調引起的胸悶、氣短與呼吸不順。'
+                        ],
+                        advice: '用食指與中指指腹順時針輕柔按揉 1 分鐘，配合 5 次深長緩慢的腹式呼吸打開胸廓。',
+                        relatedIds: ['acu_zhongfu', 'acu_neiguan']
+                    },
+                    {
+                        id: 'acu_zhongfu', zone: 'torso', name: '中府穴 (LU1)', meridian: '手太陰肺經 · 胸前外上方', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['pectoralis_minor', 'pectoralis_major'], offsetRatio: [0.35, 0.32, 0.2], rayDir: [0.2, 0, 1],
+                        location: '胸前壁外上方，鎖骨外側端下方凹陷處（雲門穴）直下 1 寸（約一橫指）。',
+                        issues: [
+                            '圓肩駝背與長期手臂內旋用滑鼠，導致深層「胸小肌」縮短攣縮，甚至壓迫下方臂神經叢引起手麻。',
+                            '擴胸時感覺前胸靠近肩膀處拉扯疼痛。'
+                        ],
+                        advice: '用對側手指指腹按壓並畫圈撥揉中府穴周圍 1 分鐘，能快速鬆解胸小肌緊繃。',
+                        relatedIds: ['acu_danzhong', 'acu_jianjing']
+                    },
+                    {
+                        id: 'acu_binao', zone: 'upper_limb', name: '臂臑穴 (LI14)', meridian: '手陽明大腸經 · 上臂外側', viewSide: 'side',
+                        bilateral: true, meshKeywords: ['deltoid', 'brachialfascia', 'bicepsbrachii'], offsetRatio: [0.2, -0.35, 0.1], rayDir: [1, 0, 0.2],
+                        location: '上臂外側，三角肌下端止點的凹陷處（曲池穴與肩髃穴連線上，曲池上 7 寸）。',
+                        issues: [
+                            '提重物、側睡壓迫肩膀或健身推舉過度，導致三角肌止點與上臂筋膜發炎痠痛。',
+                            '抬手舉高困難（五十肩初期常見壓痛點）與眼睛疲勞。'
+                        ],
+                        advice: '用對側手指指腹按揉三角肌下緣凹陷處 1 分鐘，同時緩慢將手臂畫圓放鬆肩關節。',
+                        relatedIds: ['acu_quchi', 'acu_jianjing']
+                    },
+                    {
+                        id: 'acu_tianjing', zone: 'upper_limb', name: '天井穴 (TE10)', meridian: '手少陽三焦經 · 上臂後方肘上', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['tricepsbrachii', 'brachialfascia'], offsetRatio: [0, -0.38, -0.25], rayDir: [0.1, 0, -1],
+                        location: '上臂後側，屈肘時手肘尖（尺骨鷹嘴）正上方 1 寸（約一橫指）的肱三頭肌肌腱凹陷處。',
+                        issues: [
+                            '長期打字手肘懸空、撐桌或伏地挺身過度，造成肱三頭肌與上臂後側筋膜緊繃發炎（肘後痛）。',
+                            '偏頭痛、頸側僵硬或情緒煩悶時按壓此處常有明顯酸脹感。'
+                        ],
+                        advice: '將手臂高舉過頭並屈肘（手摸同側肩胛骨），另一手輕拉手肘伸展肱三頭肌 25 秒，再按揉天井穴。',
+                        relatedIds: ['acu_quchi', 'acu_fengchi']
+                    },
+                    {
+                        id: 'acu_quchi', zone: 'upper_limb', name: '曲池穴 (LI11)', meridian: '手陽明大腸經 · 手肘外側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['brachioradialis', 'extensorcarpiradialislongus'], offsetRatio: [0, 0.38, 0.1], rayDir: [1, 0, 0.4],
+                        location: '屈肘成直角時，肘橫紋外側端與肱骨外上髁連線的中點（肱橈肌起始處）。',
+                        issues: [
+                            '「網球肘」與電腦族前臂疲勞核心痛點：長時間敲鍵盤、握滑鼠或提重物造成伸腕肌群發炎。',
+                            '手臂外側痠痛無力，扭毛巾或拿水杯時手肘外側刺痛。'
+                        ],
+                        advice: '用對側大拇指垂直深按曲池穴，同時緩慢旋轉手腕 15 圈，可快速釋放前臂緊繃。',
+                        relatedIds: ['acu_shousanli', 'acu_hegu']
+                    },
+                    {
+                        id: 'acu_shousanli', zone: 'upper_limb', name: '手三里穴 (LI10)', meridian: '手陽明大腸經 · 前臂背側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['brachioradialis', 'extensor_digitorum'], offsetRatio: [0, 0.18, 0.1], rayDir: [1, 0, 0.3],
+                        location: '前臂背面橈側，曲池穴直下 2 寸（三橫指寬）的肌肉隆起處。',
+                        issues: [
+                            '重度手機與滑鼠使用者最常出現的「前臂條索狀硬塊」，一按就酸痛無比。',
+                            '手指打字僵硬、手腕背側痠軟。'
+                        ],
+                        advice: '用大拇指指腹橫向撥動該處緊繃的肌束（彈撥法）30 秒，放鬆前臂伸肌群。',
+                        relatedIds: ['acu_quchi', 'acu_hegu']
+                    },
+                    {
+                        id: 'acu_neiguan', zone: 'upper_limb', name: '內關穴 (PC6)', meridian: '手厥陰心包經 · 前臂內側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['palmaris_longus', 'flexor_carpi_radialis'], offsetRatio: [0, -0.25, 0.2], rayDir: [-0.3, 0, 1],
+                        location: '前臂掌側，腕橫紋上 2 寸（三橫指寬），掌長肌腱與橈側腕屈肌腱之間。',
+                        issues: [
+                            '「滑鼠手（腕隧道症候群）」必痛點：手腕長時間壓在桌面上屈曲，導致屈肌肌腱與正中神經受壓迫。',
+                            '壓力大心悸、胸悶胃脹或暈車噁心時此穴也會有明顯反應。'
+                        ],
+                        advice: '用對側大拇指指腹垂直按壓兩筋之間 1 分鐘，力道適中勿過度猛壓。',
+                        relatedIds: ['acu_hegu', 'acu_danzhong']
+                    },
+                    {
+                        id: 'acu_hegu', zone: 'upper_limb', name: '合谷穴 (LI4)', meridian: '手陽明大腸經 · 手背虎口', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['first_dorsal_interosseous', 'dorsal_interosseous', 'adductor_pollicis'], offsetRatio: [0, 0, 0.2], rayDir: [0.3, 0, -1],
+                        location: '手背第一、二掌骨之間，約當第二掌骨橈側的中點處（虎口肌肉隆起最高點）。',
+                        issues: [
+                            '「媽媽手」與手機滑動過度：大拇指頻繁滑螢幕或抓握，造成第一背側骨間肌與拇內收肌嚴重疲勞。',
+                            '中醫「面口合谷收」：頭面疼痛、牙痛、肩頸緊繃時按壓合谷穴也會有強烈酸脹感。'
+                        ],
+                        advice: '用另一手大拇指朝向食指掌骨方向（而非垂直向下）按壓 1～2 分鐘，酸脹感最明顯（孕婦禁按）。',
+                        relatedIds: ['acu_fengchi', 'acu_quchi']
+                    },
+                    {
+                        id: 'acu_zhongwan', zone: 'torso', name: '中脘穴 (CV12)', meridian: '任脈 · 上腹部正中', viewSide: 'front',
+                        bilateral: false, meshKeywords: ['rectus_abdominis', 'linea_alba'], offsetRatio: [0, 0.22, 0.3], rayDir: [0, 0, 1],
+                        location: '上腹部正中線上，肚臍正上方 4 寸（胸骨下端劍突與肚臍連線的中點）。',
+                        issues: [
+                            '久坐彎腰壓迫腹腔，導致腹直肌上段與胃部筋膜僵硬緊繃。',
+                            '飲食不規律、胃脹氣、消化不良或壓力型胃痛。'
+                        ],
+                        advice: '飯後 1 小時用掌心順時針輕柔摩腹 2 分鐘，切忌飽餐後立刻重壓。',
+                        relatedIds: ['acu_zusanli', 'acu_qihai']
+                    },
+                    {
+                        id: 'acu_qihai', zone: 'torso', name: '氣海穴 (CV6)', meridian: '任脈 · 下腹部', viewSide: 'front',
+                        bilateral: false, meshKeywords: ['rectus_abdominis', 'linea_alba'], offsetRatio: [0, -0.18, 0.3], rayDir: [0, 0, 1],
+                        location: '下腹部正中線上，肚臍正下方 1.5 寸（約兩橫指寬）處。',
+                        issues: [
+                            '腹橫肌等深層核心肌群無力，導致骨盆前傾與下背部代償痠痛。',
+                            '氣虛乏力、手腳冰冷或下腹冷痛。'
+                        ],
+                        advice: '雙手掌心交疊覆蓋於下腹部氣海穴，以掌心溫熱並順時針輕揉 2 分鐘。',
+                        relatedIds: ['acu_shenshu', 'acu_zusanli']
+                    },
+                    {
+                        id: 'acu_shenshu', zone: 'torso', name: '腎俞穴 (BL23)', meridian: '足太陽膀胱經 · 腰部兩側', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['iliocostalis_lumborum', 'longissimus_thoracis', 'erector_spinae', 'quadratus_lumborum'], offsetRatio: [0, -0.25, -0.2], rayDir: [0.2, 0, -1],
+                        location: '腰部第二腰椎棘突下（約與肚臍水平），旁開 1.5 寸（兩橫指寬，豎脊肌隆起處）。',
+                        issues: [
+                            '久坐族「下背痛」第一大本營：核心無力加上長時間坐姿前傾，使豎脊肌與腰方肌過度負荷而僵硬發炎。',
+                            '熬夜過勞、腰膝痠軟無力。'
+                        ],
+                        advice: '雙手握拳，用食指掌指關節背側頂住兩側腎俞穴上下摩擦至腰部發熱，並搭配熱敷。',
+                        relatedIds: ['acu_weizhong', 'acu_huantiao']
+                    },
+                    {
+                        id: 'acu_huantiao', zone: 'pelvis_glute', name: '環跳穴 (GB30)', meridian: '足少陽膽經 · 臀部外側凹陷', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['gluteus_maximus', 'piriformis'], offsetRatio: [0.15, 0.05, -0.2], rayDir: [0.5, 0, -1],
+                        location: '側臥屈股時，股骨大轉子最凸點與骶管裂孔連線的外 1/3 與中 1/3 交界處（深層為梨狀肌）。',
+                        issues: [
+                            '「梨狀肌症候群（假性坐骨神經痛）」核心痛點：久坐硬椅、翹二郎腿導致深層梨狀肌腫脹緊繃，壓迫下方坐骨神經。',
+                            '痛感常從臀部深處一路放射到大腿後側甚至小腿發麻。'
+                        ],
+                        advice: '坐姿將痛側腳踝翹在另一膝蓋上（4字伸展），挺直背部身體前傾 30 秒，或用網球滾壓臀部此點。',
+                        relatedIds: ['acu_shenshu', 'acu_weizhong']
+                    },
+                    {
+                        id: 'acu_fengshi', zone: 'thigh_knee', name: '風市穴 (GB31)', meridian: '足少陽膽經 · 大腿外側中點', viewSide: 'side',
+                        bilateral: true, meshKeywords: ['fascia_lata', 'vastus_lateralis'], offsetRatio: [0, 0, 0], rayDir: [1, 0, 0],
+                        location: '直立垂手時，中指尖在大腿外側（闊筋膜/髂脛束）所指處，即膕橫紋上 7 寸。',
+                        issues: [
+                            '「髂脛束症候群（跑者膝）」與久坐外側緊繃：大腿外側筋膜長期處於張力過高狀態，按壓會產生強烈酸痛。',
+                            '走路或上下樓梯時膝蓋外側摩擦刺痛，或大腿外側麻木。'
+                        ],
+                        advice: '用滾筒（Foam Roller）側躺滾壓大腿外側闊筋膜，或用指節由上往下推按風市穴 1 分鐘。',
+                        relatedIds: ['acu_huantiao', 'acu_liangqiu']
+                    },
+                    {
+                        id: 'acu_xuehai', zone: 'thigh_knee', name: '血海穴 (SP10)', meridian: '足太陰脾經 · 大腿前內側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['vastus_medialis'], offsetRatio: [-0.15, -0.22, 0.2], rayDir: [-0.4, 0, 1],
+                        location: '屈膝時，大腿內側髕骨（膝蓋骨）內上緣上 2 寸（三橫指寬），股內側肌隆起處。',
+                        issues: [
+                            '股內側肌無力或緊繃，導致膝蓋骨（髕骨）滑動軌跡偏移，上下樓梯時膝蓋內側痠痛。',
+                            '下肢氣血循環不良、大腿內側緊繃。'
+                        ],
+                        advice: '手掌包覆膝蓋，大拇指自然按壓於股內側肌隆起處，按壓 5 秒放鬆，重複 10 次。',
+                        relatedIds: ['acu_zusanli', 'acu_liangqiu']
+                    },
+                    {
+                        id: 'acu_liangqiu', zone: 'thigh_knee', name: '梁丘穴 (ST34)', meridian: '足陽明胃經 · 大腿前外側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['vastus_lateralis'], offsetRatio: [0.15, -0.28, 0.2], rayDir: [0.4, 0, 1],
+                        location: '屈膝時，大腿前外側，髕骨（膝蓋骨）外上緣上 2 寸（股外側肌與股直肌之間）。',
+                        issues: [
+                            '深蹲、跑步或爬山過度導致股四頭肌緊繃拉扯膝蓋上方肌腱（股四頭肌肌腱炎）。',
+                            '急性胃痙攣、胃痛時按壓梁丘穴也能快速止痛。'
+                        ],
+                        advice: '站姿單腳向後勾起腳踝（手抓腳背），拉伸大腿前側股四頭肌 30 秒，並按揉梁丘穴。',
+                        relatedIds: ['acu_zusanli', 'acu_xuehai']
+                    },
+                    {
+                        id: 'acu_weizhong', zone: 'thigh_knee', name: '委中穴 (BL40)', meridian: '足太陽膀胱經 · 膝蓋後方膕窩', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['popliteus', 'biceps_femoris', 'semitendinosus'], offsetRatio: [0, -0.38, -0.2], rayDir: [0, 0, -1],
+                        location: '膝蓋後方膕窩橫紋的正中點，股二頭肌腱與半腱肌腱的中間。',
+                        issues: [
+                            '「腰背委中求」：久坐讓大腿後側膕旁肌長期縮短，使膝蓋後方緊繃無法完全伸直，並連帶拉扯下背部造成腰痠。',
+                            '膝後膕肌緊繃或下肢靜脈回流不順。'
+                        ],
+                        advice: '坐姿將腿伸直勾腳尖拉伸大腿後側，並用中指指腹輕柔按揉膝窩正中 1 分鐘（力道宜輕柔）。',
+                        relatedIds: ['acu_shenshu', 'acu_chengshan']
+                    },
+                    {
+                        id: 'acu_zusanli', zone: 'calf_foot', name: '足三里穴 (ST36)', meridian: '足陽明胃經 · 小腿前外側', viewSide: 'front',
+                        bilateral: true, meshKeywords: ['tibialis_anterior'], offsetRatio: [0.1, 0.24, 0.2], rayDir: [0.3, 0, 1],
+                        location: '外膝眼（膝蓋外側凹陷）直下 3 寸（四橫指寬），脛骨前緣外側一橫指處（脛前肌）。',
+                        issues: [
+                            '走路過多、穿硬底鞋或跑步姿勢不當，造成脛前肌過度疲勞（前脛痛／夾脛症）。',
+                            '全身第一強壯保健要穴：腸胃消化不良、全身疲倦無力時按壓此穴極有效。'
+                        ],
+                        advice: '用大拇指垂直按壓並沿脛骨外側由上往下推揉 2 分鐘，酸脹感可直達腳背。',
+                        relatedIds: ['acu_chengshan', 'acu_zhongwan']
+                    },
+                    {
+                        id: 'acu_chengshan', zone: 'calf_foot', name: '承山穴 (BL57)', meridian: '足太陽膀胱經 · 小腿肚正後方', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['gastrocnemius'], offsetRatio: [0, -0.08, -0.2], rayDir: [0, 0, -1],
+                        location: '小腿後面正中，伸直小腿或腳跟上提時，腓腸肌肌腹下端出現的「人」字形凹陷處。',
+                        issues: [
+                            '久站、穿高跟鞋或跑步後小腿肚僵硬緊繃、水腫沉重，以及半夜小腿抽筋（腓腸肌痙攣）。',
+                            '小腿肌肉過緊也會向下拉扯跟腱，成為足底筋膜炎的幫兇。'
+                        ],
+                        advice: '用大拇指指腹由下往上頂按人字形凹陷處 1 分鐘，並靠牆弓箭步伸展小腿後側 30 秒。',
+                        relatedIds: ['acu_weizhong', 'acu_kunlun']
+                    },
+                    {
+                        id: 'acu_kunlun', zone: 'calf_foot', name: '崑崙穴 (BL60)', meridian: '足太陽膀胱經 · 外腳踝後方', viewSide: 'back',
+                        bilateral: true, meshKeywords: ['calcaneal_tendon', 'fibularis_longus', 'fibularis_brevis'], offsetRatio: [0.15, -0.35, -0.1], rayDir: [0.7, 0, -0.7],
+                        location: '足部外踝後方，外踝尖與阿基里斯腱（跟腱）之間的凹陷處。',
+                        issues: [
+                            '阿基里斯腱炎（跟腱痛）、腳踝扭傷後遺症，或久站導致足跟周圍緊繃痠痛。',
+                            '沿膀胱經循行，按壓崑崙穴對急性腰痛與後頸僵硬也有很好的緩解效果。'
+                        ],
+                        advice: '用大拇指與食指同時捏住跟腱兩側（內側太谿穴、外側崑崙穴）輕揉 1 分鐘，鬆解跟腱張力。',
+                        relatedIds: ['acu_chengshan', 'acu_shenshu']
+                    }
+                ];
+            }
+
+            normalizeToken(str) {
+                return (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            }
+
+            async loadExternalDictionary() {
+                try {
+                    const res = await fetch(this.assetSources.anatomyJSON);
+                    if (res.ok) {
+                        const json = await res.json();
+                        Object.values(json).forEach(entry => {
+                            if (entry && entry.en) {
+                                const key = this.normalizeToken(entry.en);
+                                this.externalChineseDict[key] = entry;
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.warn('中文解剖 JSON 載入略過', e);
+                }
+            }
+
+            resolveAnatomyDisplayInfo(rawName) {
+                let sideLabel = '';
+                let cleanBase = (rawName || '').replace(/_/g, ' ').replace(/\d+$/g, '').trim();
+
+                if (/\b(l|left)\b$/i.test(cleanBase) || /\.l$/i.test(cleanBase)) {
+                    sideLabel = '（左側）';
+                    cleanBase = cleanBase.replace(/(\.l|\b(l|left)\b)$/i, '').trim();
+                } else if (/\b(r|right)\b$/i.test(cleanBase) || /\.r$/i.test(cleanBase)) {
+                    sideLabel = '（右側）';
+                    cleanBase = cleanBase.replace(/(\.r|\b(r|right)\b)$/i, '').trim();
+                } else {
+                    const token = this.normalizeToken(cleanBase);
+                    if (token.endsWith('l') && (this.commonAnatomyZh[token.slice(0, -1)] || this.externalChineseDict[token.slice(0, -1)])) {
+                        sideLabel = '（左側）';
+                        cleanBase = cleanBase.slice(0, -1).trim();
+                    } else if (token.endsWith('r') && (this.commonAnatomyZh[token.slice(0, -1)] || this.externalChineseDict[token.slice(0, -1)])) {
+                        sideLabel = '（右側）';
+                        cleanBase = cleanBase.slice(0, -1).trim();
+                    }
+                }
+
+                const lookupKey = this.normalizeToken(cleanBase);
+                const dictEntry = this.externalChineseDict[lookupKey];
+
+                let zhCore = dictEntry ? dictEntry.zh : this.commonAnatomyZh[lookupKey];
+                if (!zhCore) {
+                    const partialKey = Object.keys(this.commonAnatomyZh).find(k => lookupKey.includes(k));
+                    if (partialKey) zhCore = this.commonAnatomyZh[partialKey];
+                }
+
+                return {
+                    zhTitle: `${zhCore || cleanBase || rawName}${sideLabel}`,
+                    cleanEnName: cleanBase,
+                    latin: dictEntry ? (dictEntry.latin || '') : '',
+                    funcDesc: dictEntry ? (dictEntry.func || dictEntry.desc || '') : ''
+                };
+            }
+
+            classifyAnatomicalZone(rawName, worldPoint = null, bodyBounds = null) {
+                const s = this.normalizeToken(rawName);
+
+                if (/(brachial|antebrachial|brachii|brachioradialis|coracobrachialis|triceps|bicepsbrachii|deltoid|anconeus|cubital|pronator|supinator|extensorcarpi|flexorcarpi|extensordigitorum|flexordigitorum|extensorpollicis|flexorpollicis|abductorpollicis|adductorpollicis|palmar|thenar|hypothenar|lumbrical|interosseous|interossei|humerus|radius|ulna|carpal|metacarpal|olecranon|elbow|wrist|hand)/.test(s)) {
+                    return 'upper_limb';
+                }
+                if (/(crural|sural|gastrocnemius|soleus|tibialis|fibularis|peroneus|popliteus|plantar|calcaneal|calcaneus|achilles|flexorhallucis|extensorhallucis|tibia|fibula|tarsal|metatarsal|talus|navicular|cuboid|cuneiform|malleolus|ankle|foot)/.test(s)) {
+                    return 'calf_foot';
+                }
+                if (/(fascialata|iliotibial|tensorfasciae|quadriceps|rectusfemoris|vastus|sartorius|bicepsfemoris|semitendinosus|semimembranosus|adductorlongus|adductorbrevis|adductormagnus|gracilis|pectineus|femur|femoral|patella|patellar|meniscus|knee|thigh)/.test(s)) {
+                    return 'thigh_knee';
+                }
+                if (/(glute|piriformis|obturator|gemellus|quadratusfemoris|iliacus|psoas|iliopsoas|pelvis|pelvic|ilium|ischium|pubis|sacrum|sacral|coccyx|inguinal|hip)/.test(s)) {
+                    return 'pelvis_glute';
+                }
+                if (/(temporalis|temporal|masseter|frontalis|occipit|orbicularis|zygomatic|buccinator|pterygoid|sternocleidomastoid|scalene|splenius|semispinaliscapitis|longuscapitis|longuscolli|platysma|hyoid|cranium|cranial|skull|mandible|maxilla|cervical|atlas|axis|nuchal|neck|facial|nasal|oral|auricular)/.test(s)) {
+                    return 'head_neck';
+                }
+                if (/(pectoral|trapezius|latissimus|rhomboid|serratus|infraspinatus|supraspinatus|subscapularis|teres|erectorspinae|iliocostalis|longissimus|spinalis|quadratuslumborum|thoracolumbar|rectusabdominis|oblique|transversusabdominis|lineaalba|sternum|rib|costal|thoracic|lumbar|scapula|clavicle|intercostal|diaphragm|abdomin)/.test(s)) {
+                    return 'torso';
+                }
+
+                if (worldPoint && bodyBounds && !bodyBounds.isEmpty()) {
+                    const size = bodyBounds.getSize(new THREE.Vector3());
+                    const center = bodyBounds.getCenter(new THREE.Vector3());
+                    const normY = (worldPoint.y - bodyBounds.min.y) / Math.max(size.y, 0.001);
+                    const normLat = Math.abs(worldPoint.x - center.x) / Math.max(size.x, 0.001);
+
+                    if (normY > 0.82) return 'head_neck';
+                    if (normY < 0.27) return 'calf_foot';
+                    if (normY >= 0.27 && normY < 0.48) return normLat > 0.28 ? 'upper_limb' : 'thigh_knee';
+                    if (normY >= 0.48 && normY < 0.58) return normLat > 0.25 ? 'upper_limb' : 'pelvis_glute';
+                    if (normY >= 0.58 && normY <= 0.82) return normLat > 0.21 ? 'upper_limb' : 'torso';
+                }
+
+                return 'torso';
+            }
+
+            getAcupointById(id) {
+                return this.acupointDB.find(a => a.id === id) || null;
+            }
+
+            getAcupointBySymptom(symptomKey) {
+                const acuId = this.symptomMap[symptomKey];
+                return acuId ? this.getAcupointById(acuId) : null;
+            }
+
+            getZoneFallback(zone) {
+                return this.zoneFallbackInfo[zone] || this.zoneFallbackInfo['torso'];
+            }
+
+            searchAcupoints(query) {
+                const q = query.trim().toLowerCase();
+                if (!q) return [];
+                return this.acupointDB.filter(acu =>
+                    acu.name.toLowerCase().includes(q) ||
+                    acu.meridian.toLowerCase().includes(q) ||
+                    acu.issues.some(i => i.toLowerCase().includes(q))
+                );
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. VIEW LAYER (3D): AnatomySceneView (Three.js 渲染、射線拾取與運鏡引擎)
+         * ============================================================================
+         */
+        class AnatomySceneView {
+            constructor(containerEl, dataModel, callbacks) {
+                this.container = containerEl;
+                this.model = dataModel;
+                this.callbacks = callbacks;
+
+                this.interactiveObjects = [];
+                this.bodyMeshesOnly = [];
+                this.acupointWorldMarkers = [];
+                this.humanBodyCenter = new THREE.Vector3(0, 0.1, 0);
+                this.humanBodyBounds = new THREE.Box3();
+
+                this.targetCameraPos = null;
+                this.targetControlsLookAt = null;
+                this.totalLoadedMeshes = 0;
+                this.hoveredMesh = null;
+                this.pointerDownPos = { x: 0, y: 0 };
+
+                this.acuMats = {
+                    dim: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, emissive: 0xd97706, emissiveIntensity: 0.8 }),
+                    active: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf59e0b, emissiveIntensity: 1.5 }),
+                    related: new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 1.3 })
+                };
+
+                this._initThree();
+                this._bindEvents();
+            }
+
+            _initThree() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x090d16);
+                this.scene.fog = new THREE.FogExp2(0x090d16, 0.032);
+
+                this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 100);
+                this.camera.position.set(0, 0.6, 5.8);
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.outputEncoding = THREE.sRGBEncoding;
+                this.container.appendChild(this.renderer.domElement);
+
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.68));
+                const keyLight = new THREE.DirectionalLight(0xfffaf8, 1.15);
+                keyLight.position.set(3.5, 6.0, 5.5);
+                this.scene.add(keyLight);
+                const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.55);
+                fillLight.position.set(-4.5, 2.5, 3.5);
+                this.scene.add(fillLight);
+                const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.8);
+                rimLight.position.set(0, 4.5, -5.5);
+                this.scene.add(rimLight);
+
+                const gridHelper = new THREE.GridHelper(10, 24, 0x1e293b, 0x131b2b);
+                gridHelper.position.y = -2.1;
+                this.scene.add(gridHelper);
+
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.06;
+                this.controls.target.set(0, 0.1, 0);
+                this.controls.minDistance = 0.8;
+                this.controls.maxDistance = 10;
+                this.controls.touches = {
+                    ONE: THREE.TOUCH.ROTATE,
+                    TWO: THREE.TOUCH.DOLLY_PAN
+                };
+
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.clock = new THREE.Clock();
+
+                this.skeletonGroup = new THREE.Group();
+                this.muscleGroup = new THREE.Group();
+                this.allAcupointGroup = new THREE.Group();
+                this.allAcupointGroup.visible = false;
+                this.scene.add(this.skeletonGroup, this.muscleGroup, this.allAcupointGroup);
+
+                this.activePinGroup = new THREE.Group();
+                const pinCore = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.018, 20, 20),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                const pinRingOuter = new THREE.Mesh(
+                    new THREE.RingGeometry(0.026, 0.042, 32),
+                    new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+                );
+                this.activePinGroup.add(pinCore, pinRingOuter);
+                this.activePinGroup.visible = false;
+                this.activePinGroup.renderOrder = 999;
+                this.scene.add(this.activePinGroup);
+            }
+
+            _bindEvents() {
+                window.addEventListener('resize', () => this.onWindowResize());
+                this.renderer.domElement.addEventListener('pointermove', (e) => this.onPointerMove(e));
+                this.renderer.domElement.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+                this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
+                this.controls.addEventListener('start', () => {
+                    this.targetCameraPos = null;
+                    this.targetControlsLookAt = null;
+                });
+            }
+
+            startRenderLoop() {
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    const t = this.clock.getElapsedTime();
+
+                    if (this.activePinGroup && this.activePinGroup.visible) {
+                        const pulse = 1 + Math.sin(t * 6) * 0.22;
+                        this.activePinGroup.children[1].scale.set(pulse, pulse, 1);
+                    }
+
+                    if (this.targetCameraPos && this.targetControlsLookAt) {
+                        this.camera.position.lerp(this.targetCameraPos, 0.08);
+                        this.controls.target.lerp(this.targetControlsLookAt, 0.08);
+                        if (this.camera.position.distanceTo(this.targetCameraPos) < 0.04) {
+                            this.targetCameraPos = null;
+                            this.targetControlsLookAt = null;
+                        }
+                    }
+
+                    this.controls.update();
+                    this.renderer.render(this.scene, this.camera);
+                };
+                animate();
+            }
+
+            _createGLTFLoader() {
+                const loader = new THREE.GLTFLoader();
+                const dracoLoader = new THREE.DRACOLoader();
+                dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/');
+                loader.setDRACOLoader(dracoLoader);
+                return loader;
+            }
+
+            _isFloatingLabelMesh(mesh) {
+                const nameLower = (mesh.name || '').toLowerCase();
+                return nameLower.includes('system') || nameLower.includes('text') || nameLower.includes('label') || nameLower.includes('title');
+            }
+
+            _computeCleanHumanBounds(rootObj) {
+                const cleanBox = new THREE.Box3();
+                rootObj.updateMatrixWorld(true);
+                rootObj.traverse((child) => {
+                    if (child.isMesh && !this._isFloatingLabelMesh(child)) {
+                        child.geometry.computeBoundingBox();
+                        const meshBox = child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld);
+                        cleanBox.union(meshBox);
+                    }
+                });
+                return cleanBox;
+            }
+
+            async loadCloudAssets() {
+                this.callbacks.onLoadProgress(8, '正在下載中文解剖學資料庫', '取得 1,347 項標準中文解剖學名詞...', this.totalLoadedMeshes);
+                await this.model.loadExternalDictionary();
+
+                const loader = this._createGLTFLoader();
+                const loadGLBAsync = (url, onProgress) => new Promise((resolve, reject) => {
+                    loader.load(url, resolve, onProgress, reject);
+                });
+
+                let hasSharedTransform = false;
+                let sharedScale = 1;
+                let sharedCenter = new THREE.Vector3();
+
+                this.callbacks.onLoadProgress(22, '正在載入 Z-Anatomy 骨骼系統', '下載並解壓縮骨骼網格 (skeleton.glb)...', this.totalLoadedMeshes);
+                try {
+                    const skelGltf = await loadGLBAsync(this.model.assetSources.skeletonGLB, (xhr) => {
+                        if (xhr.total > 0) {
+                            this.callbacks.onLoadProgress(22 + (xhr.loaded / xhr.total) * 25, null, null, this.totalLoadedMeshes);
+                        }
+                    });
+                    const skelScene = skelGltf.scene;
+                    const box = this._computeCleanHumanBounds(skelScene);
+                    const size = box.getSize(new THREE.Vector3());
+                    sharedCenter = box.getCenter(new THREE.Vector3());
+                    sharedScale = 4.2 / Math.max(size.x, size.y, size.z);
+                    hasSharedTransform = true;
+                    this._normalizeAndIndexModel(skelScene, 'skeleton', sharedScale, sharedCenter, this.skeletonGroup);
+                } catch (err) {
+                    console.warn('骨骼模型載入失敗:', err);
+                }
+
+                this.callbacks.onLoadProgress(50, '正在載入 Z-Anatomy 肌肉系統', '下載並解壓縮 2,342 個精細肌肉網格 (muscular.glb)...', this.totalLoadedMeshes);
+                try {
+                    const muscGltf = await loadGLBAsync(this.model.assetSources.muscularGLB, (xhr) => {
+                        if (xhr.total > 0) {
+                            this.callbacks.onLoadProgress(50 + (xhr.loaded / xhr.total) * 45, null, null, this.totalLoadedMeshes);
+                        }
+                    });
+                    const muscScene = muscGltf.scene;
+                    if (!hasSharedTransform) {
+                        const box = this._computeCleanHumanBounds(muscScene);
+                        const size = box.getSize(new THREE.Vector3());
+                        sharedCenter = box.getCenter(new THREE.Vector3());
+                        sharedScale = 4.2 / Math.max(size.x, size.y, size.z);
+                        hasSharedTransform = true;
+                    }
+                    this._normalizeAndIndexModel(muscScene, 'muscle', sharedScale, sharedCenter, this.muscleGroup);
+                    this.snapAcupointsToAnatomyMeshes();
+                    this.callbacks.onLoadProgress(100, '3D 人體系統準備完成', '直接點擊身體不舒服的位置，立即顯示穴道與原因！', this.totalLoadedMeshes);
+                } catch (err) {
+                    try {
+                        const fallbackGltf = await loadGLBAsync(this.model.assetSources.fallbackMusclesGLB);
+                        const fbScene = fallbackGltf.scene;
+                        const box = this._computeCleanHumanBounds(fbScene);
+                        const size = box.getSize(new THREE.Vector3());
+                        const center = box.getCenter(new THREE.Vector3());
+                        const scale = 4.2 / Math.max(size.x, size.y, size.z);
+                        this._normalizeAndIndexModel(fbScene, 'muscle', scale, center, this.muscleGroup);
+                        this.snapAcupointsToAnatomyMeshes();
+                        this.callbacks.onLoadProgress(100, '3D 人體系統準備完成', '點擊身體任意位置即可檢視對應穴道', this.totalLoadedMeshes);
+                    } catch (err2) {
+                        this.callbacks.onLoadProgress(100, '雲端連線受限', '請點擊右上角「匯入本地 .GLB」載入模型檔', this.totalLoadedMeshes);
+                    }
+                }
+            }
+
+            async loadLocalGLB(file) {
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                this.callbacks.onLoadProgress(25, '正在解析本地 3D 模型', `載入檔案：${file.name}...`, 0);
+
+                try {
+                    const loader = this._createGLTFLoader();
+                    const gltf = await new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+
+                    // 清空舊模型與射線索引，防止記憶體與幽靈網格洩漏
+                    this.skeletonGroup.clear();
+                    this.muscleGroup.clear();
+                    this.allAcupointGroup.clear();
+                    this.interactiveObjects.length = 0;
+                    this.bodyMeshesOnly.length = 0;
+                    this.acupointWorldMarkers.length = 0;
+                    this.totalLoadedMeshes = 0;
+                    this.activePinGroup.visible = false;
+
+                    const rootScene = gltf.scene;
+                    const box = this._computeCleanHumanBounds(rootScene);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    const scale = 4.2 / Math.max(size.x, size.y, size.z);
+
+                    this._normalizeAndIndexModel(rootScene, 'muscle', scale, center, this.muscleGroup);
+                    this.snapAcupointsToAnatomyMeshes();
+                    this.callbacks.onLoadProgress(100, '本地模型載入完成', `已成功解析 ${this.totalLoadedMeshes} 個網格`, this.totalLoadedMeshes);
+                } catch (err) {
+                    console.error('本地 GLB 載入失敗:', err);
+                    this.callbacks.onLoadProgress(100, '模型格式解析失敗', '請確認檔案為標準 .glb 或 .gltf 格式', this.totalLoadedMeshes);
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
+            }
+
+            _normalizeAndIndexModel(rootObj, layerType, scale, center, targetGroup) {
+                rootObj.scale.setScalar(scale);
+                rootObj.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+                rootObj.updateMatrixWorld(true);
+
+                rootObj.traverse((child) => {
+                    if (!child.isMesh) return;
+
+                    if (this._isFloatingLabelMesh(child)) {
+                        child.visible = false;
+                        return;
+                    }
+
+                    this.totalLoadedMeshes++;
+
+                    if (child.material) {
+                        child.material = child.material.clone();
+                        // 初始為不透明實體渲染，避免透明排序破圖；僅在調整透視滑桿時動態開啟 transparent
+                        child.material.transparent = false;
+                        child.material.opacity = 1.0;
+                        child.material.depthWrite = true;
+                        child.material.side = THREE.DoubleSide;
+                    }
+
+                    const rawName = child.name || `Structure_${this.totalLoadedMeshes}`;
+                    const displayInfo = this.model.resolveAnatomyDisplayInfo(rawName);
+
+                    child.geometry.computeBoundingBox();
+                    const worldBox = child.geometry.boundingBox.clone().applyMatrix4(child.matrixWorld);
+                    const worldCenter = worldBox.getCenter(new THREE.Vector3());
+                    const worldSize = worldBox.getSize(new THREE.Vector3());
+
+                    child.userData = {
+                        type: layerType,
+                        zone: this.model.classifyAnatomicalZone(rawName),
+                        rawName: rawName,
+                        normName: this.model.normalizeToken(rawName),
+                        cleanEnName: displayInfo.cleanEnName,
+                        zhTitle: displayInfo.zhTitle,
+                        latin: displayInfo.latin,
+                        funcDesc: displayInfo.funcDesc,
+                        worldBox: worldBox,
+                        worldCenter: worldCenter,
+                        worldSize: worldSize,
+                        baseEmissive: child.material && child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000)
+                    };
+
+                    this.interactiveObjects.push(child);
+                    this.bodyMeshesOnly.push(child);
+                });
+
+                targetGroup.add(rootObj);
+            }
+
+            snapAcupointsToAnatomyMeshes() {
+                this.allAcupointGroup.clear();
+                this.acupointWorldMarkers.length = 0;
+
+                // 清除 interactiveObjects 內舊的穴道球體，避免重新載入模型時產生幽靈點擊目標
+                for (let i = this.interactiveObjects.length - 1; i >= 0; i--) {
+                    if (this.interactiveObjects[i].userData && this.interactiveObjects[i].userData.type === 'acupoint') {
+                        this.interactiveObjects.splice(i, 1);
+                    }
+                }
+
+                this.scene.updateMatrixWorld(true);
+                const snapRay = new THREE.Raycaster();
+
+                this.humanBodyBounds = new THREE.Box3();
+                this.bodyMeshesOnly.forEach(m => this.humanBodyBounds.union(m.userData.worldBox));
+                this.humanBodyCenter = this.humanBodyBounds.getCenter(new THREE.Vector3());
+
+                this.bodyMeshesOnly.forEach(m => {
+                    m.userData.zone = this.model.classifyAnatomicalZone(m.userData.rawName, m.userData.worldCenter, this.humanBodyBounds);
+                });
+
+                this.model.acupointDB.forEach(acu => {
+                    const normKeywords = acu.meshKeywords.map(kw => this.model.normalizeToken(kw));
+
+                    const matchedMeshes = this.bodyMeshesOnly.filter(m => {
+                        if (m.userData.zone !== acu.zone) return false;
+                        return normKeywords.some(kw => m.userData.normName.includes(kw));
+                    });
+
+                    if (matchedMeshes.length === 0) return;
+
+                    const sideGroups = acu.bilateral
+                        ? [
+                            matchedMeshes.filter(m => m.userData.worldCenter.x < this.humanBodyCenter.x - 0.01),
+                            matchedMeshes.filter(m => m.userData.worldCenter.x > this.humanBodyCenter.x + 0.01)
+                          ].filter(g => g.length > 0)
+                        : [matchedMeshes];
+
+                    sideGroups.forEach(groupMeshes => {
+                        const targetBox = new THREE.Box3();
+                        groupMeshes.forEach(m => targetBox.union(m.userData.worldBox));
+                        const tCenter = targetBox.getCenter(new THREE.Vector3());
+                        const tSize = targetBox.getSize(new THREE.Vector3());
+
+                        const sideSign = tCenter.x >= this.humanBodyCenter.x ? 1 : -1;
+                        const [ox, oy, oz] = acu.offsetRatio || [0, 0, 0];
+
+                        const idealPoint = new THREE.Vector3(
+                            tCenter.x + ox * tSize.x * sideSign,
+                            tCenter.y + oy * tSize.y,
+                            tCenter.z + oz * tSize.z
+                        );
+
+                        const [rx, ry, rz] = acu.rayDir || [0, 0, 1];
+                        const rayDirVec = new THREE.Vector3(rx * sideSign, ry, rz).normalize();
+                        const rayOrigin = idealPoint.clone().addScaledVector(rayDirVec, 1.2);
+                        const rayTowardBody = rayDirVec.clone().negate();
+
+                        snapRay.set(rayOrigin, rayTowardBody);
+                        const sameZoneMeshes = this.bodyMeshesOnly.filter(m => m.userData.zone === acu.zone);
+                        const hits = snapRay.intersectObjects(sameZoneMeshes, false);
+
+                        let finalSurfacePos = idealPoint;
+                        let surfaceNormal = rayDirVec.clone();
+
+                        if (hits.length > 0) {
+                            if (hits[0].face) {
+                                surfaceNormal = hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld).normalize();
+                            }
+                            finalSurfacePos = hits[0].point.clone().addScaledVector(surfaceNormal, 0.008);
+                        }
+
+                        const markerMesh = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16), this.acuMats.dim);
+                        markerMesh.position.copy(finalSurfacePos);
+                        markerMesh.userData = { type: 'acupoint', acuId: acu.id, zhTitle: acu.name };
+
+                        this.allAcupointGroup.add(markerMesh);
+                        this.interactiveObjects.push(markerMesh);
+                        this.acupointWorldMarkers.push({
+                            acuId: acu.id,
+                            zone: acu.zone,
+                            pos: finalSurfacePos,
+                            normal: surfaceNormal,
+                            mesh: markerMesh
+                        });
+                    });
+                });
+            }
+
+            getVisibleCandidates() {
+                return this.interactiveObjects.filter(obj => {
+                    if (!obj.visible || !obj.userData) return false;
+                    if (obj.userData.type === 'acupoint') return this.allAcupointGroup.visible;
+                    if (obj.userData.type === 'muscle') return this.muscleGroup.visible;
+                    if (obj.userData.type === 'skeleton') return this.skeletonGroup.visible;
+                    return true;
+                });
+            }
+
+            _updateMouseNDC(event) {
+                const rect = this.renderer.domElement.getBoundingClientRect();
+                this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            }
+
+            onPointerDown(event) {
+                this.pointerDownPos = { x: event.clientX, y: event.clientY };
+            }
+
+            onPointerMove(event) {
+                if (event.pointerType === 'touch') return;
+                this._updateMouseNDC(event);
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+
+                const intersects = this.raycaster.intersectObjects(this.getVisibleCandidates(), false);
+                const nextHovered = intersects.length > 0 ? intersects[0].object : null;
+
+                if (nextHovered !== this.hoveredMesh) {
+                    this.hoveredMesh = nextHovered;
+                    this.renderer.domElement.style.cursor = nextHovered ? 'pointer' : 'grab';
+                    this.callbacks.onHoverChange(nextHovered, event.clientX, event.clientY);
+                } else if (nextHovered) {
+                    this.callbacks.onHoverPosition(event.clientX, event.clientY);
+                }
+            }
+
+            onPointerUp(event) {
+                const moveThreshold = event.pointerType === 'touch' ? 10 : 6;
+                if (Math.hypot(event.clientX - this.pointerDownPos.x, event.clientY - this.pointerDownPos.y) > moveThreshold) return;
+
+                this._updateMouseNDC(event);
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.getVisibleCandidates(), false);
+
+                if (intersects.length > 0) {
+                    const hit = intersects[0];
+                    if (hit.object.userData.type === 'acupoint') {
+                        this.callbacks.onAcupointMarkerClicked(hit.object.userData.acuId);
+                    } else {
+                        this.callbacks.onBodySurfaceClicked(hit);
+                    }
+                }
+            }
+
+            placeSurfacePin(pos, normal) {
+                this.activePinGroup.position.copy(pos);
+                if (normal) {
+                    this.activePinGroup.position.addScaledVector(normal, 0.008);
+                    this.activePinGroup.lookAt(this.activePinGroup.position.clone().add(normal));
+                }
+                this.activePinGroup.visible = true;
+            }
+
+            hideSurfacePin() {
+                if (this.activePinGroup) this.activePinGroup.visible = false;
+            }
+
+            findNearestAcupointMarker(point, zone, maxDistance = 0.34) {
+                let nearestMarker = null;
+                let minDistance = Infinity;
+
+                this.acupointWorldMarkers.forEach(marker => {
+                    if (marker.zone !== zone) return;
+                    const d = point.distanceTo(marker.pos);
+                    if (d < minDistance) {
+                        minDistance = d;
+                        nearestMarker = marker;
+                    }
+                });
+
+                return (nearestMarker && minDistance < maxDistance) ? nearestMarker : null;
+            }
+
+            findAcupointMarkerById(acuId) {
+                return this.acupointWorldMarkers.find(m => m.acuId === acuId) || null;
+            }
+
+            updateMaterials(state) {
+                const muscleOpacity = Math.max(0.10, 1 - (state.xrayPercent / 100) * 0.90);
+
+                this.interactiveObjects.forEach(mesh => {
+                    if (!mesh.userData) return;
+
+                    if (mesh.userData.type === 'acupoint') {
+                        if (mesh.userData.acuId === state.selectedAcuId) mesh.material = this.acuMats.active;
+                        else if (state.relatedIds.includes(mesh.userData.acuId)) mesh.material = this.acuMats.related;
+                        else mesh.material = this.acuMats.dim;
+                        return;
+                    }
+
+                    const mat = mesh.material;
+                    if (!mat) return;
+
+                    let targetOpacity = mesh.userData.type === 'muscle' ? muscleOpacity : 1.0;
+
+                    if (mesh === state.selectedMesh) {
+                        targetOpacity = 1.0;
+                        if (mat.emissive) { mat.emissive.setHex(0xff2a55); mat.emissiveIntensity = 0.6; }
+                    } else if (mesh === this.hoveredMesh) {
+                        targetOpacity = Math.min(1.0, targetOpacity + 0.35);
+                        if (mat.emissive) { mat.emissive.setHex(0xe11d48); mat.emissiveIntensity = 0.35; }
+                    } else {
+                        if (mat.emissive && mesh.userData.baseEmissive) {
+                            mat.emissive.copy(mesh.userData.baseEmissive);
+                            mat.emissiveIntensity = 0.1;
+                        }
+                    }
+
+                    // 僅在需要半透明時開啟 transparent，徹底解決 WebGL 深度排序破圖問題
+                    const shouldBeTransparent = targetOpacity < 0.99;
+                    if (mat.transparent !== shouldBeTransparent) {
+                        mat.transparent = shouldBeTransparent;
+                        mat.needsUpdate = true;
+                    }
+                    mat.opacity = targetOpacity;
+                    mat.depthWrite = !shouldBeTransparent;
+                });
+            }
+
+            focusOnPoint(point, viewSide = 'front') {
+                const isMobile = window.innerWidth < 640;
+                const yLookOffset = isMobile ? -0.45 : 0;
+                const dist = isMobile ? 2.7 : 2.4;
+
+                this.targetControlsLookAt = new THREE.Vector3(point.x, point.y + yLookOffset, point.z);
+
+                if (viewSide === 'side') {
+                    const sideSign = point.x >= this.humanBodyCenter.x ? 1 : -1;
+                    this.targetCameraPos = new THREE.Vector3(
+                        point.x + sideSign * dist,
+                        point.y + yLookOffset + 0.12,
+                        point.z + 0.25
+                    );
+                } else if (viewSide === 'back') {
+                    this.targetCameraPos = new THREE.Vector3(
+                        point.x * 0.4 - 0.2,
+                        point.y + yLookOffset + 0.12,
+                        point.z - dist
+                    );
+                } else {
+                    this.targetCameraPos = new THREE.Vector3(
+                        point.x * 0.4 + 0.2,
+                        point.y + yLookOffset + 0.12,
+                        point.z + dist
+                    );
+                }
+            }
+
+            focusActivePin() {
+                if (this.activePinGroup && this.activePinGroup.visible) {
+                    const pos = this.activePinGroup.position;
+                    const side = pos.z < this.humanBodyCenter.z ? 'back' : 'front';
+                    this.focusOnPoint(pos, side);
+                }
+            }
+
+            setCameraView(side) {
+                this.targetControlsLookAt = new THREE.Vector3(0, 0.1, 0);
+                if (side === 'front') this.targetCameraPos = new THREE.Vector3(0, 0.6, 5.8);
+                else if (side === 'back') this.targetCameraPos = new THREE.Vector3(0, 0.6, -5.8);
+                else if (side === 'side') this.targetCameraPos = new THREE.Vector3(5.8, 0.6, 0);
+            }
+
+            zoomCamera(delta) {
+                const dir = new THREE.Vector3().subVectors(this.camera.position, this.controls.target).normalize();
+                const dist = THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target) + delta, 0.8, 10);
+                this.targetCameraPos = new THREE.Vector3().copy(this.controls.target).addScaledVector(dir, dist);
+                this.targetControlsLookAt = this.controls.target.clone();
+            }
+
+            setLayerVisibility(layerName, isVisible) {
+                if (layerName === 'skeleton') this.skeletonGroup.visible = isVisible;
+                else if (layerName === 'muscles') this.muscleGroup.visible = isVisible;
+                else if (layerName === 'allAcupoints') this.allAcupointGroup.visible = isVisible;
+            }
+
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. VIEW LAYER (2D UI): DiagnosisHUDView (介面控制與診斷面板視圖)
+         * ============================================================================
+         */
+        class DiagnosisHUDView {
+            constructor() {
+                this.els = {
+                    loadingHud: document.getElementById('loading-hud'),
+                    loadingTitle: document.getElementById('loading-title'),
+                    loadingPercent: document.getElementById('loading-percent'),
+                    loadingSubtitle: document.getElementById('loading-subtitle'),
+                    loadingBar: document.getElementById('loading-bar'),
+                    loadingMeshCount: document.getElementById('loading-mesh-count'),
+                    hoverTooltip: document.getElementById('hover-tooltip'),
+                    tooltipBadge: document.getElementById('tooltip-badge'),
+                    tooltipText: document.getElementById('tooltip-text'),
+                    searchInput: document.getElementById('anatomy-search'),
+                    searchResults: document.getElementById('search-results'),
+                    clearSearchBtn: document.getElementById('clear-search'),
+                    btnRestoreHidden: document.getElementById('btn-restore-hidden'),
+                    hiddenCount: document.getElementById('hidden-count'),
+                    xraySlider: document.getElementById('xray-slider'),
+                    xrayValue: document.getElementById('xray-value'),
+                    toggleSkeleton: document.getElementById('toggle-skeleton'),
+                    toggleMuscles: document.getElementById('toggle-muscles'),
+                    toggleAllAcupoints: document.getElementById('toggle-all-acupoints'),
+                    bottomToolbar: document.getElementById('bottom-toolbar'),
+                    drawer: document.getElementById('info-drawer'),
+                    detailBadge: document.getElementById('detail-acupoint-badge'),
+                    detailMeridian: document.getElementById('detail-meridian'),
+                    detailTitle: document.getElementById('detail-acupoint-title'),
+                    detailMuscleSub: document.getElementById('detail-muscle-sub'),
+                    detailLoc: document.getElementById('detail-acupoint-loc'),
+                    detailIssues: document.getElementById('detail-issues'),
+                    detailAdvice: document.getElementById('detail-advice'),
+                    detailRelatedSection: document.getElementById('detail-related-section'),
+                    detailRelatedList: document.getElementById('detail-related-list'),
+                    btnHideMesh: document.getElementById('btn-hide-mesh'),
+                    btnFocusSelection: document.getElementById('btn-focus-selection'),
+                    btnCloseDrawer: document.getElementById('btn-close-drawer'),
+                    drawerDragHandle: document.getElementById('drawer-drag-handle'),
+                    glbUploader: document.getElementById('glb-uploader'),
+                    glbUploaderMobile: document.getElementById('glb-uploader-mobile')
+                };
+            }
+
+            bindPresenter(presenter) {
+                // 視角與縮放按鈕
+                document.querySelectorAll('[data-view]').forEach(btn => {
+                    btn.addEventListener('click', () => presenter.setCameraView(btn.dataset.view));
+                });
+                document.querySelectorAll('[data-zoom]').forEach(btn => {
+                    btn.addEventListener('click', () => presenter.zoomCamera(parseFloat(btn.dataset.zoom)));
+                });
+                document.querySelectorAll('[data-action="reset-all"]').forEach(btn => {
+                    btn.addEventListener('click', () => presenter.resetAll());
+                });
+
+                // 症狀快選按鈕
+                document.querySelectorAll('.symptom-btn').forEach(btn => {
+                    btn.addEventListener('click', () => presenter.selectSymptom(btn.dataset.symptom));
+                });
+
+                // 圖層切換與透視滑桿
+                this.els.toggleSkeleton.addEventListener('click', () => presenter.toggleLayer('skeleton'));
+                this.els.toggleMuscles.addEventListener('click', () => presenter.toggleLayer('muscles'));
+                this.els.toggleAllAcupoints.addEventListener('click', () => presenter.toggleLayer('allAcupoints'));
+                this.els.xraySlider.addEventListener('input', (e) => presenter.setXrayPercent(parseInt(e.target.value, 10)));
+
+                // 剝離還原與抽屜內按鈕
+                this.els.btnRestoreHidden.addEventListener('click', () => presenter.restoreHiddenStructures());
+                this.els.btnHideMesh.addEventListener('click', () => presenter.hideSelectedStructure());
+                this.els.btnFocusSelection.addEventListener('click', () => presenter.focusCurrentSelection());
+                this.els.btnCloseDrawer.addEventListener('click', () => this.closeDrawer());
+                this.els.drawerDragHandle.addEventListener('click', () => this.closeDrawer());
+
+                // 搜尋輸入與結果事件委派
+                this.els.searchInput.addEventListener('input', (e) => presenter.handleSearchInput(e.target.value));
+                this.els.clearSearchBtn.addEventListener('click', () => {
+                    this.els.searchInput.value = '';
+                    this.hideSearchResults();
+                });
+                this.els.searchResults.addEventListener('click', (e) => {
+                    const itemBtn = e.target.closest('[data-acu-id]');
+                    if (itemBtn) {
+                        this.hideSearchResults();
+                        presenter.selectAcupointById(itemBtn.dataset.acuId);
+                    }
+                });
+
+                // 關聯穴位事件委派
+                this.els.detailRelatedList.addEventListener('click', (e) => {
+                    const relBtn = e.target.closest('[data-acu-id]');
+                    if (relBtn) presenter.selectAcupointById(relBtn.dataset.acuId);
+                });
+
+                // 本地 .GLB 匯入
+                const onFileChange = (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        presenter.handleLocalGLBUpload(e.target.files[0]);
+                        e.target.value = '';
+                    }
+                };
+                this.els.glbUploader.addEventListener('change', onFileChange);
+                this.els.glbUploaderMobile.addEventListener('change', onFileChange);
+            }
+
+            setLoadingProgress(percent, title, subtitle, meshCount) {
+                const hud = this.els.loadingHud;
+                hud.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                this.els.loadingPercent.textContent = `${Math.round(percent)}%`;
+                this.els.loadingBar.style.width = `${percent}%`;
+                this.els.loadingMeshCount.textContent = `${meshCount.toLocaleString()} 網格`;
+                if (title) this.els.loadingTitle.textContent = title;
+                if (subtitle) this.els.loadingSubtitle.textContent = subtitle;
+
+                if (percent >= 100) {
+                    setTimeout(() => {
+                        hud.classList.add('opacity-0', 'pointer-events-none');
+                        setTimeout(() => hud.classList.add('hidden'), 320);
+                    }, 350);
+                }
+            }
+
+            updateHoverTooltip(mesh, clientX, clientY) {
+                const tooltip = this.els.hoverTooltip;
+                if (!mesh || !mesh.userData) {
+                    tooltip.classList.add('hidden');
+                    return;
+                }
+                const isAcu = mesh.userData.type === 'acupoint';
+                this.els.tooltipBadge.className = `inline-block w-2 h-2 rounded-full mr-1.5 ${isAcu ? 'bg-amber-400' : 'bg-rose-500'}`;
+                this.els.tooltipText.textContent = `${mesh.userData.zhTitle || mesh.userData.rawName}（點擊診斷）`;
+                tooltip.classList.remove('hidden');
+                this.moveHoverTooltip(clientX, clientY);
+            }
+
+            moveHoverTooltip(clientX, clientY) {
+                this.els.hoverTooltip.style.left = `${Math.min(clientX + 14, window.innerWidth - 220)}px`;
+                this.els.hoverTooltip.style.top = `${Math.max(clientY - 32, 12)}px`;
+            }
+
+            renderSearchResults(matches, rawQuery) {
+                if (!rawQuery.trim()) {
+                    this.hideSearchResults();
+                    return;
+                }
+                this.els.clearSearchBtn.classList.remove('hidden');
+
+                if (matches.length === 0) {
+                    this.els.searchResults.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">找不到符合「${rawQuery}」的穴道</div>`;
+                } else {
+                    this.els.searchResults.innerHTML = matches.map(acu => `
+                        <button data-acu-id="${acu.id}" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-800/90 transition flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-semibold text-amber-300">${acu.name}</div>
+                                <div class="text-[11px] text-slate-400">${acu.meridian}</div>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">穴道</span>
+                        </button>
+                    `).join('');
+                }
+                this.els.searchResults.classList.remove('hidden');
+            }
+
+            hideSearchResults() {
+                this.els.searchResults.classList.add('hidden');
+                this.els.clearSearchBtn.classList.add('hidden');
+            }
+
+            updateLayerButtons(layers) {
+                this.els.toggleSkeleton.className = layers.skeleton
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center gap-1'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1';
+
+                this.els.toggleMuscles.className = layers.muscles
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center gap-1'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1';
+
+                this.els.toggleAllAcupoints.className = layers.allAcupoints
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 transition flex items-center gap-1'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/70 text-slate-400 border border-slate-700/70 transition flex items-center gap-1';
+            }
+
+            updateXrayDisplay(percent) {
+                this.els.xraySlider.value = percent;
+                this.els.xrayValue.textContent = `${percent}%`;
+            }
+
+            updateHiddenCounter(count) {
+                this.els.hiddenCount.textContent = count;
+                if (count > 0) this.els.btnRestoreHidden.classList.remove('hidden');
+                else this.els.btnRestoreHidden.classList.add('hidden');
+            }
+
+            renderDiagnosisDrawer(info, canHideMesh, relatedAcupoints) {
+                this.els.detailBadge.innerHTML = `<i class="fa-solid fa-bullseye mr-1"></i>${info.badgeText}`;
+                this.els.detailMeridian.textContent = info.meridian;
+                this.els.detailTitle.textContent = info.acupointTitle;
+                this.els.detailMuscleSub.innerHTML = `<i class="fa-solid fa-layer-group text-[10px] shrink-0"></i><span class="truncate">${info.muscleSub}</span>`;
+                this.els.btnHideMesh.style.display = canHideMesh ? 'flex' : 'none';
+
+                this.els.detailLoc.textContent = info.location;
+                this.els.detailIssues.innerHTML = info.issues.map(issue => `
+                    <li class="flex items-start gap-2 bg-slate-800/50 px-2.5 py-2 rounded-lg border border-slate-800">
+                        <span class="text-rose-400 mt-0.5">•</span><span>${issue}</span>
+                    </li>
+                `).join('');
+                this.els.detailAdvice.textContent = info.advice;
+
+                if (relatedAcupoints && relatedAcupoints.length > 0) {
+                    this.els.detailRelatedSection.classList.remove('hidden');
+                    this.els.detailRelatedList.innerHTML = relatedAcupoints.map(relAcu => `
+                        <button data-acu-id="${relAcu.id}" class="w-full text-left flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 active:bg-slate-700 hover:bg-slate-700/90 border border-amber-500/30 transition group">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center"><i class="fa-solid fa-bullseye text-amber-400 text-xs"></i></div>
+                                <div>
+                                    <div class="text-xs font-semibold text-amber-300 group-hover:text-amber-200">${relAcu.name}</div>
+                                    <div class="text-[11px] text-slate-400">${relAcu.meridian}</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-xs text-slate-500 group-hover:text-white transition"></i>
+                        </button>
+                    `).join('');
+                } else {
+                    this.els.detailRelatedSection.classList.add('hidden');
+                }
+
+                this.els.drawer.classList.remove('translate-y-full', 'sm:translate-x-[120%]');
+                if (window.innerWidth < 640) {
+                    this.els.bottomToolbar.classList.add('opacity-0', 'pointer-events-none');
+                }
+            }
+
+            closeDrawer() {
+                this.els.drawer.classList.add('translate-y-full', 'sm:translate-x-[120%]');
+                this.els.bottomToolbar.classList.remove('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. PRESENTER LAYER: DiagnosisPresenter (狀態管理與業務流程協調器)
+         * ============================================================================
+         */
+        class DiagnosisPresenter {
+            constructor() {
+                this.state = {
+                    layers: { skeleton: true, muscles: true, allAcupoints: false },
+                    xrayPercent: 0,
+                    selectedAcuId: null,
+                    selectedMesh: null,
+                    relatedIds: [],
+                    hiddenMeshes: new Set()
+                };
+
+                this.model = new AnatomyDataModel();
+                this.hudView = new DiagnosisHUDView();
+                this.sceneView = new AnatomySceneView(
+                    document.getElementById('canvas-container'),
+                    this.model,
+                    {
+                        onLoadProgress: (pct, title, sub, count) => this.hudView.setLoadingProgress(pct, title, sub, count),
+                        onHoverChange: (mesh, x, y) => {
+                            this.sceneView.updateMaterials(this.state);
+                            this.hudView.updateHoverTooltip(mesh, x, y);
+                        },
+                        onHoverPosition: (x, y) => this.hudView.moveHoverTooltip(x, y),
+                        onBodySurfaceClicked: (hit) => this.handleBodySurfaceClick(hit),
+                        onAcupointMarkerClicked: (acuId) => this.selectAcupointById(acuId)
+                    }
+                );
+
+                this.hudView.bindPresenter(this);
+            }
+
+            async start() {
+                this.sceneView.startRenderLoop();
+                await this.sceneView.loadCloudAssets();
+                this.sceneView.updateMaterials(this.state);
+            }
+
+            handleBodySurfaceClick(hit) {
+                const clickPoint = hit.point;
+                const hitMesh = hit.object;
+                const clickedZone = this.model.classifyAnatomicalZone(
+                    hitMesh.userData.rawName,
+                    clickPoint,
+                    this.sceneView.humanBodyBounds
+                );
+                this.state.selectedMesh = hitMesh;
+
+                let hitNormal = new THREE.Vector3(0, 0, 1);
+                if (hit.face) {
+                    hitNormal = hit.face.normal.clone().transformDirection(hitMesh.matrixWorld).normalize();
+                }
+
+                const nearestMarker = this.sceneView.findNearestAcupointMarker(clickPoint, clickedZone, 0.34);
+                const muscleName = hitMesh.userData.zhTitle || '深層肌群組織';
+
+                if (nearestMarker) {
+                    const acuData = this.model.getAcupointById(nearestMarker.acuId);
+                    this.state.selectedAcuId = acuData.id;
+                    this.state.relatedIds = acuData.relatedIds || [];
+
+                    this.sceneView.placeSurfacePin(nearestMarker.pos, nearestMarker.normal);
+                    this.sceneView.updateMaterials(this.state);
+                    this.sceneView.focusOnPoint(nearestMarker.pos, acuData.viewSide);
+
+                    const relatedAcus = this.state.relatedIds.map(id => this.model.getAcupointById(id)).filter(Boolean);
+                    this.hudView.renderDiagnosisDrawer({
+                        badgeText: '經絡穴道定位成功',
+                        meridian: acuData.meridian,
+                        acupointTitle: acuData.name,
+                        muscleSub: `你按下的解剖層：${muscleName}`,
+                        location: acuData.location,
+                        issues: acuData.issues,
+                        advice: acuData.advice
+                    }, true, relatedAcus);
+                } else {
+                    const zoneInfo = this.model.getZoneFallback(clickedZone);
+                    const refAcu = this.model.getAcupointById(zoneInfo.fallbackAcu);
+                    this.state.selectedAcuId = null;
+                    this.state.relatedIds = refAcu ? [refAcu.id] : [];
+
+                    this.sceneView.placeSurfacePin(clickPoint, hitNormal);
+                    this.sceneView.updateMaterials(this.state);
+                    this.sceneView.focusOnPoint(clickPoint, clickPoint.z < this.sceneView.humanBodyCenter.z ? 'back' : 'front');
+
+                    this.hudView.renderDiagnosisDrawer({
+                        badgeText: '阿是穴（局部激痛點）',
+                        meridian: `${zoneInfo.region} · 肌筋膜反應點`,
+                        acupointTitle: `${muscleName} — 局部阿是穴`,
+                        muscleSub: hitMesh.userData.funcDesc ? `肌肉功能：${hitMesh.userData.funcDesc}` : `解剖構造：${muscleName}`,
+                        location: `你按壓的位置位於【${muscleName}】上，中醫將「按壓會痠痛的反應點」稱為「阿是穴」，反映該條肌肉與筋膜氣血瘀滯。`,
+                        issues: zoneInfo.causes,
+                        advice: zoneInfo.advice
+                    }, true, refAcu ? [refAcu] : []);
+                }
+            }
+
+            selectAcupointById(acuId) {
+                const acuData = this.model.getAcupointById(acuId);
+                if (!acuData) return;
+
+                const marker = this.sceneView.findAcupointMarkerById(acuId);
+                this.state.selectedAcuId = acuId;
+                this.state.selectedMesh = null;
+                this.state.relatedIds = acuData.relatedIds || [];
+
+                if (marker) {
+                    this.sceneView.placeSurfacePin(marker.pos, marker.normal);
+                    this.sceneView.focusOnPoint(marker.pos, acuData.viewSide);
+                }
+
+                this.sceneView.updateMaterials(this.state);
+                const relatedAcus = this.state.relatedIds.map(id => this.model.getAcupointById(id)).filter(Boolean);
+                this.hudView.renderDiagnosisDrawer({
+                    badgeText: '經絡要穴定位',
+                    meridian: acuData.meridian,
+                    acupointTitle: acuData.name,
+                    muscleSub: '點擊模型上的金黃色光標位置進行自我按壓',
+                    location: acuData.location,
+                    issues: acuData.issues,
+                    advice: acuData.advice
+                }, false, relatedAcus);
+            }
+
+            selectSymptom(symptomKey) {
+                const acu = this.model.getAcupointBySymptom(symptomKey);
+                if (acu) this.selectAcupointById(acu.id);
+            }
+
+            handleSearchInput(query) {
+                const matches = this.model.searchAcupoints(query);
+                this.hudView.renderSearchResults(matches, query);
+            }
+
+            toggleLayer(layerName) {
+                this.state.layers[layerName] = !this.state.layers[layerName];
+                this.sceneView.setLayerVisibility(layerName, this.state.layers[layerName]);
+                this.hudView.updateLayerButtons(this.state.layers);
+            }
+
+            setXrayPercent(percent) {
+                this.state.xrayPercent = percent;
+                this.hudView.updateXrayDisplay(percent);
+                this.sceneView.updateMaterials(this.state);
+            }
+
+            hideSelectedStructure() {
+                if (!this.state.selectedMesh || !this.state.selectedMesh.visible) return;
+                this.state.selectedMesh.visible = false;
+                this.state.hiddenMeshes.add(this.state.selectedMesh);
+                this.state.selectedMesh = null;
+                this.hudView.updateHiddenCounter(this.state.hiddenMeshes.size);
+                this.hudView.closeDrawer();
+                this.sceneView.updateMaterials(this.state);
+            }
+
+            restoreHiddenStructures() {
+                this.state.hiddenMeshes.forEach(m => { m.visible = true; });
+                this.state.hiddenMeshes.clear();
+                this.hudView.updateHiddenCounter(0);
+            }
+
+            focusCurrentSelection() {
+                this.sceneView.focusActivePin();
+            }
+
+            setCameraView(side) {
+                this.sceneView.setCameraView(side);
+            }
+
+            zoomCamera(delta) {
+                this.sceneView.zoomCamera(delta);
+            }
+
+            async handleLocalGLBUpload(file) {
+                this.state.selectedAcuId = null;
+                this.state.selectedMesh = null;
+                this.state.relatedIds = [];
+                this.state.hiddenMeshes.clear();
+                this.hudView.updateHiddenCounter(0);
+                this.hudView.closeDrawer();
+                await this.sceneView.loadLocalGLB(file);
+                this.sceneView.updateMaterials(this.state);
+            }
+
+            resetAll() {
+                this.state.selectedAcuId = null;
+                this.state.selectedMesh = null;
+                this.state.relatedIds = [];
+                this.state.xrayPercent = 0;
+
+                this.sceneView.hideSurfacePin();
+                this.hudView.updateXrayDisplay(0);
+                this.restoreHiddenStructures();
+                this.sceneView.updateMaterials(this.state);
+                this.hudView.closeDrawer();
+                this.sceneView.setCameraView('front');
+            }
+        }
+
+        // 應用程式啟動入口
+        window.addEventListener('DOMContentLoaded', () => {
+            const app = new DiagnosisPresenter();
+            app.start();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+    "assets": {
+        "muscularGLB": "https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/public/models/muscular.glb",
+        "skeletonGLB": "https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/public/models/skeleton.glb",
+        "fallbackMusclesGLB": "https://raw.githubusercontent.com/Liyucheng1997/242_lab-human-anatomy/main/public/models/muscular.glb",
+        "anatomyJSON": "https://cdn.jsdelivr.net/gh/Liyucheng1997/242_lab-human-anatomy@main/src/anatomy.json",
+        "dracoDecoderPath": "https://www.gstatic.com/draco/versioned/decoders/1.4.1/"
+    },
+    "defaults": {
+        "showFascia": false,
+        "deepCulpritXrayPercent": 86,
+        "acupointSnapMaxDistance": 0.16,
+        "defaultRedFlag": "若疼痛伴隨手腳持續麻木無力、夜間劇痛、局部紅腫發熱或近期外傷，請勿硬按並優先就醫評估。"
+    }
+}

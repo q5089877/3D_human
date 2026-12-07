@@ -1,0 +1,631 @@
+[
+    {
+        "id": "culprit_temporalis",
+        "name": "顳肌（太陽穴周圍）",
+        "zone": "head_neck",
+        "meshKeywords": [
+            "temporalis"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "咬緊牙關時，手摸太陽穴會感覺明顯鼓起發硬或抽痛。",
+        "why": "長期用眼過度、精神壓力大或睡覺無意識磨牙／緊咬牙關，讓顳肌持續收縮缺血，引發太陽穴脹痛。",
+        "howToRelease": {
+            "locate": "眉毛外側往後約一指寬至耳朵上方整個扇形區域。",
+            "method": "嘴巴微張放鬆下顎，雙手食中指指腹畫小圈輕柔按揉 60 秒。"
+        },
+        "redFlag": "若為突發性劇烈雷擊頭痛、伴隨視力模糊或嘔吐，請立即就醫。",
+        "acupointIds": [
+            "acu_taiyang",
+            "acu_hegu"
+        ],
+        "exerciseIds": [
+            "ex_jaw_relax",
+            "ex_chin_tuck"
+        ]
+    },
+    {
+        "id": "culprit_scm",
+        "name": "胸鎖乳突肌（脖子側前大筋）",
+        "zone": "head_neck",
+        "meshKeywords": [
+            "sternocleidomastoid"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "頭轉向對側時，脖子側邊浮出的那條粗筋一捏就超痠，甚至痠到太陽穴或眼眶。",
+        "why": "烏龜頸（頭部前傾）讓這條肌肉長期代償拉住頭部，是「眼眶痛、太陽穴偏頭痛、耳悶」最常被忽略的轉移痛兇手。",
+        "howToRelease": {
+            "locate": "耳後骨頭一路斜走到鎖骨內側的那條明顯條狀肌肉。",
+            "method": "頭微向同側傾放鬆肌肉，用大拇指與食指「輕輕捏起」肌肉揉捏 30 秒（勿深壓氣管與動脈）。"
+        },
+        "redFlag": "頸前有頸動脈，切勿垂直往喉嚨方向重壓；若頭暈立刻停止。",
+        "acupointIds": [
+            "acu_fengchi",
+            "acu_taiyang"
+        ],
+        "exerciseIds": [
+            "ex_scm_stretch",
+            "ex_chin_tuck"
+        ]
+    },
+    {
+        "id": "culprit_suboccipital",
+        "name": "枕下肌群與頭夾肌（後腦勺深層）",
+        "zone": "head_neck",
+        "meshKeywords": [
+            "splenius_capitis",
+            "semispinalis_capitis",
+            "obliquus_capitis",
+            "rectus_capitis"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "收下巴低頭時後腦勺底下緊到發痛，壓後頸骨頭下緣會覺得痛感往前竄到眼睛後面。",
+        "why": "低頭滑手機與盯螢幕使後腦勺深層小肌肉長期被拉緊，直接夾擊枕大神經，造成後腦抽痛與緊縮性頭痛。",
+        "howToRelease": {
+            "locate": "後腦勺骨頭下緣與脖子交界的凹陷溝槽（風池穴內外側）。",
+            "method": "雙手十指交扣抱頭，大拇指指腹斜向上頂住骨頭下緣 60 秒，或平躺墊兩顆網球（花生球）於後腦勺下緣微點頭。"
+        },
+        "redFlag": "若後頸劇烈僵硬伴隨發燒、畏光或手腳發麻，請立即就醫。",
+        "acupointIds": [
+            "acu_fengchi",
+            "acu_hegu"
+        ],
+        "exerciseIds": [
+            "ex_chin_tuck",
+            "ex_upper_trap_stretch"
+        ]
+    },
+    {
+        "id": "culprit_upper_trapezius",
+        "name": "上斜方肌（肩膀最上緣）",
+        "zone": "torso",
+        "meshKeywords": [
+            "trapezius"
+        ],
+        "isDeep": false,
+        "viewSide": "back",
+        "selfTest": "打字或緊張時肩膀會不自覺往上聳，捏肩膀最高點硬得像石頭。",
+        "why": "桌面過高、手肘懸空或壓力聳肩，使上斜方肌長時間等長收縮、循環不良形成激痛點，並向上放射到頸側。",
+        "howToRelease": {
+            "locate": "脖子側邊到肩膀尖端連線的中點（肩井穴周圍）。",
+            "method": "對側手拿捏肩膀肌肉 60 秒，再單手拉頭往對側輕輕側倒伸展 25 秒（另一手背在身後下壓肩膀）。"
+        },
+        "redFlag": "孕婦禁止強力按壓肩井穴位置。",
+        "acupointIds": [
+            "acu_jianjing",
+            "acu_fengchi"
+        ],
+        "exerciseIds": [
+            "ex_upper_trap_stretch",
+            "ex_scapula_retract"
+        ]
+    },
+    {
+        "id": "culprit_levator_scapulae",
+        "name": "提肩胛肌（落枕深層元兇）",
+        "zone": "torso",
+        "meshKeywords": [
+            "levator_scapulae"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "低頭並把臉轉向對側（像在聞對側腋下）時，脖子接肩胛骨上角那一點刺痛緊繃。",
+        "why": "側睡枕頭高度不對、單肩背重包或長期低頭，讓這條藏在斜方肌底下的深層肌肉痙攣，是「落枕」頭號兇手。",
+        "howToRelease": {
+            "locate": "肩胛骨最上方內側的骨頭尖角處。",
+            "method": "網球靠牆頂住肩胛骨上角深壓 45 秒；接著做「聞腋下伸展」保持 25 秒。"
+        },
+        "redFlag": "急性落枕發炎劇痛期（前 24 小時）切勿暴力推拿轉脖子，先溫熱敷與輕微伸展。",
+        "acupointIds": [
+            "acu_jianjing",
+            "acu_gaohuang"
+        ],
+        "exerciseIds": [
+            "ex_levator_stretch",
+            "ex_scapula_retract"
+        ]
+    },
+    {
+        "id": "culprit_rhomboid",
+        "name": "菱形肌（肩胛骨內側縫隙）",
+        "zone": "torso",
+        "meshKeywords": [
+            "rhomboid_major",
+            "rhomboid_minor",
+            "rhomboid"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "久坐後感覺肩胛骨內側像插著一把刀或背著石頭，挺胸夾背時有深層痠痛感。",
+        "why": "圓肩駝背讓肩胛骨長期被往外拉開，菱形肌被迫一直處於「拉長又用力」的缺血狀態（俗稱膏肓痛）。",
+        "howToRelease": {
+            "locate": "脊椎與肩胛骨內側緣之間的縫隙（膏肓穴區域）。",
+            "method": "靠牆用網球滾壓肩胛骨內緣 60 秒；但真正根治要同時放鬆前側「胸小肌」並訓練夾背肌力。"
+        },
+        "redFlag": "若上背刺痛伴隨胸悶壓迫感、冒冷汗或痛到左臂，請立即急診排除心肺問題。",
+        "acupointIds": [
+            "acu_gaohuang",
+            "acu_jianjing"
+        ],
+        "exerciseIds": [
+            "ex_doorway_pec",
+            "ex_wall_angel"
+        ]
+    },
+    {
+        "id": "culprit_pec_minor",
+        "name": "胸小肌（前胸深層 · 圓肩真兇）",
+        "zone": "torso",
+        "meshKeywords": [
+            "pectoralis_minor"
+        ],
+        "isDeep": true,
+        "viewSide": "front",
+        "selfTest": "自然站立時雙手虎口朝內、肩膀往前扣；按鎖骨外側下方會有強烈刺痠感。",
+        "why": "胸小肌藏在胸大肌下方，長期打電腦會讓它嚴重縮短，把肩胛骨往前拉垮，害背後「膏肓痛」甚至壓迫下方臂神經叢導致手麻。",
+        "howToRelease": {
+            "locate": "鎖骨外側端往正下方約兩指寬（中府穴附近）。",
+            "method": "對側指腹深壓並畫圈撥揉 60 秒，或手肘扶門框身體前傾做擴胸伸展 30 秒。"
+        },
+        "redFlag": "按壓時若出現整條手臂觸電感，代表壓到臂神經叢，請立即移開位置或減輕力道。",
+        "acupointIds": [
+            "acu_zhongfu",
+            "acu_danzhong"
+        ],
+        "exerciseIds": [
+            "ex_doorway_pec",
+            "ex_wall_angel"
+        ]
+    },
+    {
+        "id": "culprit_pec_major",
+        "name": "胸大肌（前胸表層）",
+        "zone": "torso",
+        "meshKeywords": [
+            "pectoralis_major"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "擴胸或雙手往後背時覺得前胸緊繃拉扯，胸口中央按壓有壓痛點。",
+        "why": "含胸駝背或臥推重訓後未充分伸展，導致胸大肌與胸骨筋膜緊繃，常引發胸口悶緊與肩前側不適。",
+        "howToRelease": {
+            "locate": "胸骨兩側至腋窩前緣的整片胸肌。",
+            "method": "用指腹由胸口中央向外推揉 60 秒，並靠牆單手往後伸展前胸 30 秒。"
+        },
+        "redFlag": "若胸痛為深層悶壓感、呼吸困難或與運動喘氣相關，請優先就醫排除心臟問題。",
+        "acupointIds": [
+            "acu_danzhong",
+            "acu_zhongfu"
+        ],
+        "exerciseIds": [
+            "ex_doorway_pec",
+            "ex_scapula_retract"
+        ]
+    },
+    {
+        "id": "culprit_supraspinatus",
+        "name": "棘上肌（肩部深層旋轉肌）",
+        "zone": "torso",
+        "meshKeywords": [
+            "supraspinatus"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "手臂往側邊平舉到 60°～120° 時肩膀外側會卡痛，手舉過頭吹頭髮或穿衣會不舒服。",
+        "why": "旋轉肌袖最容易夾擠發炎的深層肌腱；圓肩姿勢下抬手會讓它與肩峰骨頭反覆摩擦，痛感常轉移到肩膀外側（三角肌）。",
+        "howToRelease": {
+            "locate": "肩胛骨背後最上方那道橫向骨脊（肩胛岡）上方的深凹處。",
+            "method": "用網球靠牆輕壓肩胛骨上方凹陷 45 秒；急性夾擠期避免反覆測試抬手痛點。"
+        },
+        "redFlag": "若夜間痛醒或完全無法側舉手臂，可能有肌腱撕裂，建議照骨科/復健科超音波。",
+        "acupointIds": [
+            "acu_binao",
+            "acu_jianjing"
+        ],
+        "exerciseIds": [
+            "ex_wall_slide_serratus",
+            "ex_external_rotation"
+        ]
+    },
+    {
+        "id": "culprit_deltoid",
+        "name": "三角肌（肩膀外側表層）",
+        "zone": "upper_limb",
+        "meshKeywords": [
+            "deltoid"
+        ],
+        "isDeep": false,
+        "viewSide": "side",
+        "selfTest": "提重物、側睡壓到肩膀或重訓推舉後，肩膀外側表層一壓就痠軟。",
+        "why": "過度提舉或側睡長時間壓迫，造成三角肌與下端止點（臂臑穴）疲勞發炎。",
+        "howToRelease": {
+            "locate": "肩膀最外側往下延伸到上臂中上段的倒三角形肌肉。",
+            "method": "對側手按揉三角肌下緣凹陷 60 秒，再將手臂橫跨胸前、另一手輕拉手肘伸展 25 秒。"
+        },
+        "redFlag": "若伴隨肩關節各方向活動度大幅受限（沾黏性關節囊炎），需由物理治療師介入。",
+        "acupointIds": [
+            "acu_binao",
+            "acu_quchi"
+        ],
+        "exerciseIds": [
+            "ex_external_rotation",
+            "ex_wall_slide_serratus"
+        ]
+    },
+    {
+        "id": "culprit_triceps",
+        "name": "肱三頭肌（上臂後側）",
+        "zone": "upper_limb",
+        "meshKeywords": [
+            "triceps_brachii",
+            "tricepsbrachii"
+        ],
+        "isDeep": false,
+        "viewSide": "back",
+        "selfTest": "手肘伸直撐桌子或做伏地挺身時，手肘尖上方或手臂後側痠痛拉扯。",
+        "why": "長期打字手肘懸空、習慣撐桌或過度推舉訓練，造成上臂後側與肘後肌腱過勞緊繃。",
+        "howToRelease": {
+            "locate": "手肘尖端正上方一指寬（天井穴）往上延伸至上臂後側。",
+            "method": "手臂舉高屈肘摸同側肩胛骨，另一手輕拉手肘伸展 25 秒，再按揉上臂後側激痛點。"
+        },
+        "redFlag": "若手肘後方明顯腫成一包軟球（鷹嘴滑囊炎），請勿按壓並就醫。",
+        "acupointIds": [
+            "acu_tianjing",
+            "acu_quchi"
+        ],
+        "exerciseIds": [
+            "ex_triceps_overhead",
+            "ex_scapula_retract"
+        ]
+    },
+    {
+        "id": "culprit_forearm_extensors",
+        "name": "前臂伸腕肌群與肱橈肌（網球肘核心）",
+        "zone": "upper_limb",
+        "meshKeywords": [
+            "brachioradialis",
+            "extensor_carpi",
+            "extensor_digitorum"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "扭毛巾、提水壺或敲鍵盤時，手肘外側與前臂背側會刺痛無力。",
+        "why": "長時間翹著手腕用滑鼠、打字或重複抓握，讓伸腕肌群起點（手肘外側）反覆微撕裂發炎。",
+        "howToRelease": {
+            "locate": "手肘外側橫紋末端（曲池穴）往下三指寬的厚實肌肉（手三里）。",
+            "method": "對側大拇指深按硬塊並輕轉手腕 15 圈，接著手臂伸直、掌心朝下用另一手將手背往下扳伸展 20 秒。"
+        },
+        "redFlag": "切勿直接猛壓手肘最突出的「骨頭點」，要按壓骨頭下方 2～3 指的肌肉腹。",
+        "acupointIds": [
+            "acu_quchi",
+            "acu_shousanli"
+        ],
+        "exerciseIds": [
+            "ex_wrist_extensor_stretch",
+            "ex_wrist_eccentric"
+        ]
+    },
+    {
+        "id": "culprit_forearm_flexors",
+        "name": "前臂屈腕肌群（滑鼠手／腕隧道周邊）",
+        "zone": "upper_limb",
+        "meshKeywords": [
+            "palmaris_longus",
+            "flexor_carpi",
+            "flexor_digitorum"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "手腕內側緊繃痠軟，長時間壓桌面打字後大拇指到中指容易發麻。",
+        "why": "手腕長期壓迫桌緣或頻繁抓握，使前臂掌側屈肌肌腱腫脹，連帶擠壓腕隧道內的正中神經。",
+        "howToRelease": {
+            "locate": "手腕內側橫紋往上三橫指（內關穴）至手肘內側肌肉。",
+            "method": "指腹沿前臂內側輕揉 60 秒，手臂伸直掌心朝前、另一手輕扳手指往後伸展 20 秒。"
+        },
+        "redFlag": "若半夜手麻醒來或出現大拇指魚際肌萎縮無力，代表正中神經中重度壓迫，應就醫。",
+        "acupointIds": [
+            "acu_neiguan",
+            "acu_hegu"
+        ],
+        "exerciseIds": [
+            "ex_wrist_flexor_stretch",
+            "ex_wrist_extensor_stretch"
+        ]
+    },
+    {
+        "id": "culprit_hand_thumb",
+        "name": "虎口肌群（第一背側骨間肌／拇內收肌）",
+        "zone": "upper_limb",
+        "meshKeywords": [
+            "first_dorsal_interosseous",
+            "dorsal_interosseous",
+            "adductor_pollicis"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "大拇指滑手機、捏東西或開瓶蓋時，虎口深處痠痛僵硬。",
+        "why": "單手頻繁滑手機與長時間捏握，使虎口深層小肌群過度疲勞，常伴隨手腕拇指側發炎（媽媽手）。",
+        "howToRelease": {
+            "locate": "手背大拇指與食指之間的虎口隆起最高處（合谷穴）。",
+            "method": "另一手大拇指朝向食指骨頭方向斜壓 60 秒，並輕柔畫圈活動大拇指關節。"
+        },
+        "redFlag": "孕婦禁按合谷穴；若大拇指根部腫痛且握拳往小指側彎劇痛（媽媽手），需減少滑手機並冰敷。",
+        "acupointIds": [
+            "acu_hegu",
+            "acu_quchi"
+        ],
+        "exerciseIds": [
+            "ex_wrist_flexor_stretch",
+            "ex_wrist_extensor_stretch"
+        ]
+    },
+    {
+        "id": "culprit_erector_ql",
+        "name": "豎脊肌與腰方肌（久坐下背痛核心）",
+        "zone": "torso",
+        "meshKeywords": [
+            "iliocostalis",
+            "longissimus",
+            "erector_spinae",
+            "quadratus_lumborum"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "久坐起身那一瞬間腰桿挺不直、身體側彎時對側腰部拉扯痠痛。",
+        "why": "核心無力加上長時間坐姿塌腰，使脊椎兩側的豎脊肌與深層腰方肌過勞緊繃，把腰椎往下壓緊。",
+        "howToRelease": {
+            "locate": "肚臍正後方，脊椎兩側往外兩指到腰側肋骨下緣的肌肉（腎俞穴外側）。",
+            "method": "雙手握拳摩擦發熱，或躺姿用網球頂住脊椎旁肌肉（切勿壓在脊椎骨頭上）深呼吸放鬆 60 秒。"
+        },
+        "redFlag": "若腰痛伴隨單腳劇烈電擊麻痛、腳掌垂足無力或大小便失禁，可能為椎間盤突出壓迫神經，請立即就醫。",
+        "acupointIds": [
+            "acu_shenshu",
+            "acu_weizhong"
+        ],
+        "exerciseIds": [
+            "ex_cat_cow",
+            "ex_dead_bug"
+        ]
+    },
+    {
+        "id": "culprit_rectus_abdominis",
+        "name": "腹直肌與深層核心（前側緊縮代償）",
+        "zone": "torso",
+        "meshKeywords": [
+            "rectus_abdominis",
+            "external_oblique",
+            "iliopsoas",
+            "psoas"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "久坐彎腰駝背，站起來想挺直身體時覺得腹部與鼠蹊部前側緊緊拉住，連帶後腰痠。",
+        "why": "長期坐姿讓前側腹肌與深層髖屈肌縮短緊繃，站立時把骨盆拉歪，是許多人「怎麼按後腰都好不了」的前側元兇。",
+        "howToRelease": {
+            "locate": "胸骨下方至肚臍周圍（中脘、氣海）及骨盆前側。",
+            "method": "飯後 1 小時順時針溫和摩腹 2 分鐘，搭配單腳跪姿弓箭步伸展前側髖屈肌 30 秒。"
+        },
+        "redFlag": "腹部嚴禁暴力深壓；若伴隨持續腹痛、噁心發燒請就醫。",
+        "acupointIds": [
+            "acu_zhongwan",
+            "acu_qihai"
+        ],
+        "exerciseIds": [
+            "ex_kneeling_hip_flexor",
+            "ex_dead_bug"
+        ]
+    },
+    {
+        "id": "culprit_iliopsoas",
+        "name": "髂腰肌（髂肌＋腰大肌 · 深層髖屈肌）",
+        "zone": "pelvis_glute",
+        "meshKeywords": [
+            "iliacus",
+            "psoas",
+            "iliopsoas"
+        ],
+        "isDeep": true,
+        "viewSide": "front",
+        "selfTest": "久坐站起來那一刻鼠蹊部前側緊到拉不住、腰要慢慢才能挺直；抬高膝蓋時髖前側有卡緊感。",
+        "why": "髂肌貼在骨盆內碗、腰大肌直接連到腰椎；每天久坐 8 小時讓它們長期縮短，站立時把腰椎往前拉凹，是「久坐站起腰痛」與「鼠蹊部卡痛」的頭號深層元兇。",
+        "howToRelease": {
+            "locate": "骨盆前側最突出的骨頭（髂前上棘）往內側一指寬的骨盆內壁，以及肚臍旁開三指深處。",
+            "method": "「高跪姿弓箭步伸展」最安全有效：單腳跪地、夾緊臀部讓骨盆後傾，身體微往前推直到前側鼠蹊部有拉開感，維持 30 秒。若要按壓，平躺屈膝放鬆腹部後以指腹輕柔斜壓骨盆內壁即可。"
+        },
+        "redFlag": "鼠蹊部有股動脈與股神經通過，若按到明顯脈搏跳動或腳麻請立刻移開，優先用「伸展」代替重壓。",
+        "acupointIds": [
+            "acu_qihai",
+            "acu_shenshu"
+        ],
+        "exerciseIds": [
+            "ex_kneeling_hip_flexor",
+            "ex_glute_bridge"
+        ]
+    },
+    {
+        "id": "culprit_piriformis",
+        "name": "梨狀肌（臀部深層 · 假性坐骨神經痛）",
+        "zone": "pelvis_glute",
+        "meshKeywords": [
+            "piriformis",
+            "gluteus_maximus"
+        ],
+        "isDeep": true,
+        "viewSide": "back",
+        "selfTest": "久坐硬椅或翹二郎腿時，屁股深處痠痛甚至一路麻到大腿後側。",
+        "why": "梨狀肌藏在臀大肌最深處、緊貼坐骨神經；久坐壓迫與骨盆歪斜使它腫脹痙攣，直接夾住神經引發放射痛。",
+        "howToRelease": {
+            "locate": "臀部外側正中凹陷深處（環跳穴）。",
+            "method": "坐姿將痛側腳踝跨在另一膝蓋上（4 字伸展），挺直背部身體前傾 30 秒；再搭配網球溫和滾壓。"
+        },
+        "redFlag": "滾壓時若出現一路電到腳底的劇烈麻電感，代表直接壓到坐骨神經，請馬上停止並移開位置。",
+        "acupointIds": [
+            "acu_huantiao",
+            "acu_weizhong"
+        ],
+        "exerciseIds": [
+            "ex_figure4_stretch",
+            "ex_glute_bridge"
+        ]
+    },
+    {
+        "id": "culprit_glute_med",
+        "name": "臀中肌（臀部外上方 · 假性腰痛兇手）",
+        "zone": "pelvis_glute",
+        "meshKeywords": [
+            "gluteus_medius"
+        ],
+        "isDeep": true,
+        "viewSide": "side",
+        "selfTest": "單腳站穿褲子時骨盆晃動不穩，按壓褲頭下方臀部外上側超級痠痛，甚至轉移到下背。",
+        "why": "久坐讓臀中肌無力又緊繃，走路時骨盆穩不住，痛感常往上轉移到「下腰部」，很多人以為是閃到腰其實是臀中肌激痛點。",
+        "howToRelease": {
+            "locate": "骨盆外側骨頭（髂骨嵴）正下方約三指寬的肌肉。",
+            "method": "側靠牆壁用網球壓住臀部外上側微幅滾動 60 秒。"
+        },
+        "redFlag": "避免直接滾壓骨盆最突出的骨頭（大轉子），容易引發滑囊發炎。",
+        "acupointIds": [
+            "acu_huantiao",
+            "acu_fengshi"
+        ],
+        "exerciseIds": [
+            "ex_clamshell",
+            "ex_figure4_stretch"
+        ]
+    },
+    {
+        "id": "culprit_itb_vastus",
+        "name": "股外側肌與髂脛束（跑者膝元兇）",
+        "zone": "thigh_knee",
+        "meshKeywords": [
+            "vastus_lateralis",
+            "tensor_fasciae",
+            "fascia_lata"
+        ],
+        "isDeep": false,
+        "viewSide": "side",
+        "selfTest": "跑步、上下樓梯時膝蓋外側摩擦刺痛，按大腿外側中段（風市穴）痛到叫出來。",
+        "why": "久坐髖關節外旋無力或跑步過量，使大腿外側股外側肌與髂脛束張力過高，反覆拉扯摩擦膝蓋外側。",
+        "howToRelease": {
+            "locate": "大腿外側從髖部到膝蓋上方這整條帶狀肌群（風市穴周圍）。",
+            "method": "用滾筒或拳頭推按「大腿前外側股外側肌」60 秒（比硬壓純筋膜更有效），並放鬆臀大肌與闊筋膜張肌。"
+        },
+        "redFlag": "切勿直接用滾筒狂壓膝蓋外側骨頭痛點，越壓越發炎。",
+        "acupointIds": [
+            "acu_fengshi",
+            "acu_liangqiu"
+        ],
+        "exerciseIds": [
+            "ex_clamshell",
+            "ex_quad_stretch"
+        ]
+    },
+    {
+        "id": "culprit_quads",
+        "name": "股四頭肌（股直肌／股內外側肌）",
+        "zone": "thigh_knee",
+        "meshKeywords": [
+            "rectus_femoris",
+            "vastus_medialis",
+            "vastus_lateralis"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "上下樓梯或蹲下站起時，膝蓋骨上方或內側痠軟緊繃。",
+        "why": "久坐、深蹲或爬山過量讓大腿前側緊繃縮短，向上死命拉扯膝蓋骨（髕骨）軌跡，造成膝蓋前側壓力暴增。",
+        "howToRelease": {
+            "locate": "膝蓋骨上方三指寬的大腿前內側（血海）與前外側（梁丘）。",
+            "method": "站姿扶牆向後勾起腳踝拉伸大腿前側 30 秒，再以掌根由上往下推鬆股四頭肌 60 秒。"
+        },
+        "redFlag": "若膝蓋本身明顯腫脹積水、關節卡鎖或有撕裂聲，請就醫勿硬蹲拉筋。",
+        "acupointIds": [
+            "acu_liangqiu",
+            "acu_xuehai"
+        ],
+        "exerciseIds": [
+            "ex_quad_stretch",
+            "ex_glute_bridge"
+        ]
+    },
+    {
+        "id": "culprit_hamstrings",
+        "name": "膕旁肌（大腿後側與膝窩）",
+        "zone": "thigh_knee",
+        "meshKeywords": [
+            "biceps_femoris",
+            "semitendinosus",
+            "semimembranosus",
+            "popliteus"
+        ],
+        "isDeep": false,
+        "viewSide": "back",
+        "selfTest": "坐姿伸直腿勾腳尖時，大腿後側與膝蓋後方緊到像快斷掉，連帶拉扯下背痠痛。",
+        "why": "久坐讓大腿後側肌肉長期處於縮短狀態，站立時把骨盆往後拉平，直接加重下背負擔（「腰背委中求」）。",
+        "howToRelease": {
+            "locate": "大腿後側中段至膝蓋後方膕窩（委中穴）。",
+            "method": "坐椅子前緣、單腳伸直勾腳尖，挺直背部身體微前傾拉伸 30 秒；膝窩處僅用指腹輕柔按揉。"
+        },
+        "redFlag": "膝蓋後方（膕窩）有大血管與神經通過，嚴禁使用筋膜槍重擊或強力深壓。",
+        "acupointIds": [
+            "acu_weizhong",
+            "acu_shenshu"
+        ],
+        "exerciseIds": [
+            "ex_hamstring_stretch",
+            "ex_glute_bridge"
+        ]
+    },
+    {
+        "id": "culprit_tibialis_anterior",
+        "name": "脛前肌（小腿前外側 · 走路痠痛）",
+        "zone": "calf_foot",
+        "meshKeywords": [
+            "tibialis_anterior"
+        ],
+        "isDeep": false,
+        "viewSide": "front",
+        "selfTest": "逛街走久、穿硬底鞋或跑步後，小腿前面骨頭旁那條肌肉痠脹發硬。",
+        "why": "走路勾腳尖與落地緩衝全靠脛前肌，過度步行或鞋底過硬容易造成前脛疲勞甚至夾脛症（Shin Splints）。",
+        "howToRelease": {
+            "locate": "膝蓋外側下方四橫指，小腿前骨頭外側的肌肉（足三里穴往下延伸）。",
+            "method": "大拇指沿脛骨外側由上往下推揉 60 秒，切勿直接壓在硬骨頭上。"
+        },
+        "redFlag": "若輕敲小腿前骨頭某一點出現尖銳骨痛，需排除疲勞性骨折。",
+        "acupointIds": [
+            "acu_zusanli",
+            "acu_chengshan"
+        ],
+        "exerciseIds": [
+            "ex_calf_wall_stretch",
+            "ex_heel_raise_ankle"
+        ]
+    },
+    {
+        "id": "culprit_gastrocnemius",
+        "name": "腓腸肌與比目魚肌（小腿肚抽筋／足底幫兇）",
+        "zone": "calf_foot",
+        "meshKeywords": [
+            "gastrocnemius",
+            "soleus"
+        ],
+        "isDeep": false,
+        "viewSide": "back",
+        "selfTest": "久站下班小腿腫脹緊繃、半夜容易抽筋，或早上起床第一步腳底刺痛。",
+        "why": "小腿肌群僵硬會讓下肢靜脈回流變差造成水腫，並透過阿基里斯腱一路向下死拉足底筋膜，是足底筋膜炎的頭號幫兇。",
+        "howToRelease": {
+            "locate": "小腿肚後方人字形凹陷（承山穴）一路往下至跟腱兩側（崑崙穴）。",
+            "method": "大拇指由下往上頂按承山穴 60 秒，並靠牆做弓箭步（後腳跟貼地）伸展 30 秒。"
+        },
+        "redFlag": "若單側小腿突然劇烈腫脹、發紅發熱且壓痛，需立即就醫排除深層靜脈血栓（DVT）。",
+        "acupointIds": [
+            "acu_chengshan",
+            "acu_kunlun"
+        ],
+        "exerciseIds": [
+            "ex_calf_wall_stretch",
+            "ex_heel_raise_ankle"
+        ]
+    }
+]
