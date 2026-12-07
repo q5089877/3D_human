@@ -43,6 +43,19 @@
             cursor: pointer;
             box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
         }
+
+        /* 手機三段式 Bottom Sheet 過渡 */
+        #info-drawer {
+            transition: transform 0.28s ease-out, height 0.25s ease-out;
+        }
+        #info-drawer.dragging {
+            transition: none;
+        }
+
+        /* 呼吸節拍圓圈動畫 */
+        .metronome-orb {
+            transition: transform 1s ease-in-out, background-color 0.4s ease, box-shadow 0.4s ease;
+        }
     </style>
 </head>
 <body class="text-slate-100">
@@ -74,6 +87,15 @@
         <span id="tooltip-text">點擊排查痛源</span>
     </div>
 
+    <!-- 開發者表面取點器 (?debug=1 啟用) -->
+    <div id="debug-picker-panel" class="hidden fixed bottom-24 left-4 z-40 w-80 bg-slate-950/95 border border-emerald-500/60 rounded-2xl p-3.5 shadow-2xl text-xs font-mono space-y-2">
+        <div class="flex items-center justify-between">
+            <span class="text-emerald-400 font-bold"><i class="fa-solid fa-bug mr-1"></i>DEBUG 取點器 (?debug=1)</span>
+            <button id="btn-copy-debug" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[11px]">複製 JSON</button>
+        </div>
+        <pre id="debug-picker-output" class="text-[11px] text-slate-300 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-slate-900/90 p-2 rounded-lg border border-slate-800">點擊 3D 模型表面擷取座標...</pre>
+    </div>
+
     <!-- 頂部控制區 -->
     <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-auto z-20 flex flex-col gap-2 sm:w-80 pointer-events-none">
         <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-amber-500/40 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2">
@@ -82,19 +104,25 @@
                     <i class="fa-solid fa-hand-pointer text-amber-300 text-[11px]"></i>
                 </div>
                 <div class="truncate">
-                    <div class="text-xs font-bold text-amber-200 truncate">點哪裡痛 ➔ 幫你找真兇與按法</div>
+                    <div class="text-xs font-bold text-amber-200 truncate">點哪裡痛 ➔ 找真兇、按法與運動</div>
                     <div class="hidden sm:block text-[11px] text-slate-300">單指旋轉 · 雙指縮放 · 深層肌自動透視</div>
                 </div>
             </div>
-            <button data-action="reset-all" class="sm:hidden shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-slate-200 border border-slate-700" title="重置">
-                <i class="fa-solid fa-rotate-left"></i>
-            </button>
+            <div class="flex items-center gap-1 sm:hidden shrink-0">
+                <button data-action="open-logs" class="px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-sky-300 border border-slate-700 flex items-center gap-1" title="舒緩紀錄">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="log-count-badge text-[10px] font-mono">0</span>
+                </button>
+                <button data-action="reset-all" class="px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-slate-200 border border-slate-700" title="重置">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
         </div>
 
         <div class="pointer-events-auto relative">
             <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 shadow-xl focus-within:border-sky-500 transition">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs mr-2"></i>
-                <input type="text" id="anatomy-search" placeholder="搜症狀、肌肉或穴道 (如: 膏肓痛、落枕、滑鼠手)..." class="bg-transparent border-none outline-none text-xs text-white placeholder-slate-400 w-full">
+                <input type="text" id="anatomy-search" placeholder="搜症狀、肌肉或穴道 (如: 膏肓痛、落枕、髂肌)..." class="bg-transparent border-none outline-none text-xs text-white placeholder-slate-400 w-full">
                 <button id="clear-search" class="hidden text-slate-400 hover:text-white text-xs ml-1 p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="search-results" class="hidden mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl max-h-60 overflow-y-auto divide-y divide-slate-800/80"></div>
@@ -108,8 +136,13 @@
         </div>
     </header>
 
-    <!-- 右上角：桌機版快捷縮放與工具列 -->
+    <!-- 右上角：桌機版快捷縮放、離線紀錄與工具列 -->
     <div class="fixed top-4 right-4 z-20 hidden sm:flex items-center gap-2">
+        <button data-action="open-logs" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 shadow-xl transition flex items-center gap-1.5" title="查看離線舒緩紀錄與匯出就醫摘要">
+            <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
+            <span>舒緩紀錄</span>
+            <span class="log-count-badge px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-mono">0</span>
+        </button>
         <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 shadow-xl">
             <button data-zoom="-0.8" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="放大">
                 <i class="fa-solid fa-plus text-xs"></i>
@@ -122,56 +155,59 @@
             </button>
         </div>
         <label class="cursor-pointer bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-sky-500/40 rounded-full px-3.5 py-2 text-xs font-medium text-sky-300 shadow-xl transition flex items-center gap-1.5" title="匯入本地 .GLB 模型">
-            <i class="fa-solid fa-cube"></i> <span>匯入本地 .GLB</span>
+            <i class="fa-solid fa-cube"></i> <span>本地 .GLB</span>
             <input type="file" id="glb-uploader" accept=".glb,.gltf" class="hidden">
         </label>
     </div>
 
-    <!-- 底部中央：控制列 -->
+    <!-- 底部中央：控制列（正/背/左/右一鍵轉鏡 + 圖層 + 透視滑桿） -->
     <div id="bottom-toolbar" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl shadow-2xl w-[calc(100vw-1.5rem)] sm:w-auto max-w-2xl transition-opacity duration-200">
         <div class="flex items-center justify-between w-full sm:w-auto gap-1.5">
-            <div class="flex items-center gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
-                <button data-view="front" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">正面</button>
-                <button data-view="back" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">背面</button>
-                <button data-view="side" class="px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">側面</button>
+            <div class="flex items-center gap-0.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+                <button data-view="front" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">正</button>
+                <button data-view="back" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">背</button>
+                <button data-view="left" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">左</button>
+                <button data-view="right" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">右</button>
             </div>
 
-            <div class="flex items-center gap-1.5">
-                <button id="toggle-skeleton" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center gap-1" title="骨骼">
+            <div class="flex items-center gap-1">
+                <button id="toggle-skeleton" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center gap-1" title="骨骼">
                     <i class="fa-solid fa-bone"></i> <span class="hidden md:inline">骨骼</span>
                 </button>
-                <button id="toggle-muscles" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center gap-1" title="肌肉">
+                <button id="toggle-muscles" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center gap-1" title="肌肉">
                     <i class="fa-solid fa-dumbbell"></i> <span class="hidden md:inline">肌肉</span>
                 </button>
-                <button id="toggle-fascia" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="顯示/隱藏表層筋膜">
+                <button id="toggle-fascia" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="表層筋膜">
                     <i class="fa-solid fa-layer-group"></i> <span class="hidden md:inline">筋膜</span>
                 </button>
-                <button id="toggle-all-acupoints" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="顯示全部穴道">
+                <button id="toggle-all-acupoints" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="全部穴道">
                     <i class="fa-solid fa-bullseye"></i> <span class="hidden md:inline">全穴位</span>
                 </button>
-                <label class="sm:hidden cursor-pointer px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center gap-1">
+                <label class="sm:hidden cursor-pointer px-2 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center gap-1">
                     <i class="fa-solid fa-cube"></i>
                     <input type="file" id="glb-uploader-mobile" accept=".glb,.gltf" class="hidden">
                 </label>
             </div>
         </div>
 
-        <div class="flex items-center gap-2.5 px-3 py-1.5 sm:py-1 bg-slate-950/60 rounded-xl border border-slate-800 w-full sm:w-auto">
+        <div class="flex items-center gap-2 px-2.5 py-1.5 sm:py-1 bg-slate-950/60 rounded-xl border border-slate-800 w-full sm:w-auto">
             <span class="text-xs font-medium text-slate-300 flex items-center gap-1 whitespace-nowrap">
                 <i class="fa-regular fa-eye text-sky-400"></i> 透視
             </span>
-            <input type="range" id="xray-slider" min="0" max="100" value="0" class="xray-slider flex-1 sm:w-28">
-            <span id="xray-value" class="text-xs font-mono text-slate-400 w-9 text-right">0%</span>
+            <input type="range" id="xray-slider" min="0" max="100" value="0" class="xray-slider flex-1 sm:w-24">
+            <span id="xray-value" class="text-xs font-mono text-slate-400 w-8 text-right">0%</span>
         </div>
     </div>
 
-    <!-- 響應式痛點診斷抽屜 -->
-    <aside id="info-drawer" class="fixed inset-x-0 bottom-0 h-[58dvh] sm:inset-x-auto sm:top-16 sm:bottom-20 sm:right-4 sm:h-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%] transition-transform duration-300 ease-out">
-        <div id="drawer-drag-handle" class="sm:hidden w-full pt-2 pb-0.5 flex justify-center shrink-0 cursor-pointer">
-            <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+    <!-- 響應式痛點診斷抽屜（手機：三段式可拖曳 Bottom Sheet 16%/48%/85%；桌機：右側面板） -->
+    <aside id="info-drawer" class="fixed inset-x-0 bottom-0 h-[48dvh] sm:inset-x-auto sm:top-16 sm:bottom-20 sm:right-4 sm:h-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%]">
+        <!-- 手機拖曳把手（支援上下滑動三段高度 + 點擊循環切換） -->
+        <div id="drawer-drag-handle" class="sm:hidden w-full pt-2.5 pb-1.5 flex flex-col items-center justify-center gap-1 shrink-0 cursor-grab active:cursor-grabbing touch-none">
+            <div class="w-11 h-1.5 rounded-full bg-slate-600"></div>
+            <span id="sheet-stage-hint" class="text-[10px] text-slate-500">上下拖曳調整高度（半展）</span>
         </div>
 
-        <div class="px-4 py-3 sm:p-4 border-b border-slate-800 bg-gradient-to-br from-rose-500/15 via-slate-900 to-slate-900 sm:rounded-t-2xl flex items-start justify-between gap-2 shrink-0">
+        <div class="px-4 py-2.5 sm:p-4 border-b border-slate-800 bg-gradient-to-br from-rose-500/15 via-slate-900 to-slate-900 sm:rounded-t-2xl flex items-start justify-between gap-2 shrink-0">
             <div class="min-w-0">
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
                     <span id="detail-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/25 text-rose-300 border border-rose-400/40">痛點排查結果</span>
@@ -187,76 +223,182 @@
 
         <div class="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 flex items-center gap-2 shrink-0">
             <button id="btn-hide-mesh" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-800 active:bg-slate-700 hover:bg-slate-700 text-xs text-slate-200 font-medium transition flex items-center justify-center gap-1.5">
-                <i class="fa-regular fa-eye-slash text-sky-400"></i> 隱藏剛才點到的表層
+                <i class="fa-regular fa-eye-slash text-sky-400"></i> 隱藏剛才表層
             </button>
             <button id="btn-focus-selection" class="py-1.5 px-3 rounded-lg bg-slate-800 active:bg-slate-700 hover:bg-slate-700 text-xs text-slate-200 font-medium transition flex items-center gap-1" title="拉近檢視此位置">
                 <i class="fa-solid fa-crosshairs text-emerald-400"></i> <span>聚焦</span>
             </button>
         </div>
 
-        <div class="p-4 overflow-y-auto flex-1 space-y-3.5 text-sm pb-6">
-            <!-- 嫌疑兇手切換卡 -->
-            <div id="culprit-section" class="space-y-2">
-                <h3 class="text-xs font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-magnifying-glass-location"></i> 這裡痛最常見的嫌疑兇手（點擊切換）
-                </h3>
-                <div id="culprit-tabs" class="space-y-1.5"></div>
-            </div>
-
-            <!-- 1 句話自測 -->
-            <div id="self-test-box" class="bg-sky-950/35 border border-sky-700/50 rounded-xl p-3">
-                <h3 class="text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <i class="fa-solid fa-clipboard-check"></i> 1 秒動作自測（確認是不是它）
-                </h3>
-                <p id="detail-self-test" class="text-xs text-sky-100/90 leading-relaxed"></p>
-            </div>
-
-            <!-- 為什麼會痛 -->
-            <div class="bg-slate-800/50 border border-slate-800 rounded-xl p-3">
-                <h3 class="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-exclamation"></i> 為什麼這裡會痛？
-                </h3>
-                <p id="detail-why" class="text-xs text-slate-200 leading-relaxed"></p>
-            </div>
-
-            <!-- 怎麼找 + 怎麼按 -->
-            <div class="bg-emerald-950/35 border border-emerald-800/45 rounded-xl p-3 space-y-2">
-                <h3 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-hand-holding-medical"></i> 怎麼找 &amp; 怎麼按壓放鬆
-                </h3>
-                <div class="text-xs text-emerald-100/90 leading-relaxed">
-                    <span class="font-semibold text-emerald-300">位置：</span><span id="detail-locate"></span>
+        <div id="drawer-scroll-body" class="p-4 overflow-y-auto flex-1 space-y-3.5 text-sm pb-8">
+            <!-- P1：痛感性質快速分流（含紅旗強制攔截） -->
+            <div id="triage-section" class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
+                <div class="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-filter text-sky-400"></i> 你的痛感比較像哪一種？（快篩分流）
                 </div>
-                <div class="text-xs text-emerald-100/90 leading-relaxed">
-                    <span class="font-semibold text-emerald-300">按法：</span><span id="detail-method"></span>
+                <div id="triage-pills" class="grid grid-cols-3 gap-1.5">
+                    <button data-triage="ache" class="triage-btn px-2 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/80 text-slate-300 transition">痠緊悶痛</button>
+                    <button data-triage="catch" class="triage-btn px-2 py-1.5 rounded-lg text-[11px] font-medium border border-slate-700 bg-slate-800/80 text-slate-300 transition">動作卡刺痛</button>
+                    <button data-triage="red_flag" class="triage-btn px-2 py-1.5 rounded-lg text-[11px] font-medium border border-rose-500/40 bg-rose-950/30 text-rose-300 transition">麻電/無力/夜痛</button>
                 </div>
             </div>
 
-            <!-- 依痛點動態推薦的治本運動改善 -->
-            <div id="detail-exercise-section" class="space-y-2">
-                <h3 class="text-xs font-semibold text-violet-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-person-running"></i> 對應治本運動（伸展 ＋ 強化防復發）
-                </h3>
-                <div id="detail-exercise-list" class="space-y-2"></div>
+            <!-- 紅旗強制攔截橫幅（勾選麻電/無力/夜痛時置頂並隱藏按壓教學） -->
+            <div id="red-flag-hard-stop" class="hidden bg-rose-950/70 border-2 border-rose-500 rounded-xl p-3.5 space-y-2">
+                <div class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-heart text-rose-400"></i> 高風險紅旗警示：已暫時隱藏自我按壓與運動教學
+                </div>
+                <p id="red-flag-hard-text" class="text-xs text-rose-100 leading-relaxed"></p>
+                <p class="text-[11px] text-rose-200/85 leading-relaxed">
+                    若伴隨「持續手腳麻電、明顯肌力下降、夜間痛醒、外傷後劇痛、發燒或紅腫熱痛」，強行按壓可能加重神經壓迫或急性發炎，建議優先至復健科／骨科／神經內科評估。
+                </p>
+                <button id="btn-clear-red-flag" class="w-full py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-rose-400/40 text-xs text-rose-200 transition">
+                    我沒有上述紅旗症狀，返回查看放鬆指南
+                </button>
             </div>
 
-            <!-- 對應穴道快速定位 -->
-            <div id="detail-acupoint-section" class="pt-2 border-t border-slate-800 space-y-2">
-                <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-bullseye"></i> 推薦搭配按壓穴道（點擊定位）
-                </h3>
-                <div id="detail-acupoint-list" class="grid grid-cols-1 gap-2"></div>
-            </div>
+            <!-- 安全自我照護內容區（觸發紅旗攔截時整體隱藏） -->
+            <div id="safe-care-content" class="space-y-3.5">
+                <!-- 嫌疑兇手切換卡 -->
+                <div id="culprit-section" class="space-y-2">
+                    <h3 class="text-xs font-semibold text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-magnifying-glass-location"></i> 這裡痛最常見的嫌疑兇手（點擊切換）
+                    </h3>
+                    <div id="culprit-tabs" class="space-y-1.5"></div>
+                </div>
 
-            <!-- 安全紅旗警訊 -->
-            <div class="bg-amber-950/30 border border-amber-600/40 rounded-xl p-3">
-                <h3 class="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <i class="fa-solid fa-triangle-exclamation"></i> 安全提醒（紅旗警訊）
-                </h3>
-                <p id="detail-red-flag" class="text-[11px] text-amber-100/85 leading-relaxed"></p>
+                <!-- 1 句話自測 -->
+                <div id="self-test-box" class="bg-sky-950/35 border border-sky-700/50 rounded-xl p-3">
+                    <h3 class="text-xs font-semibold text-sky-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clipboard-check"></i> 1 秒動作自測（確認是不是它）
+                    </h3>
+                    <p id="detail-self-test" class="text-xs text-sky-100/90 leading-relaxed"></p>
+                </div>
+
+                <!-- 為什麼會痛 -->
+                <div class="bg-slate-800/50 border border-slate-800 rounded-xl p-3">
+                    <h3 class="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-exclamation"></i> 為什麼這裡會痛？
+                    </h3>
+                    <p id="detail-why" class="text-xs text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <!-- 怎麼找 + 怎麼按 + 安全劑量 + 視覺呼吸按壓節拍器 -->
+                <div class="bg-emerald-950/35 border border-emerald-800/45 rounded-xl p-3 space-y-2.5">
+                    <h3 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-hand-holding-medical"></i> 怎麼找 &amp; 安全按壓放鬆
+                    </h3>
+                    <div class="text-xs text-emerald-100/90 leading-relaxed">
+                        <span class="font-semibold text-emerald-300">位置：</span><span id="detail-locate"></span>
+                    </div>
+                    <div class="text-xs text-emerald-100/90 leading-relaxed">
+                        <span class="font-semibold text-emerald-300">按法：</span><span id="detail-method"></span>
+                    </div>
+                    <div id="detail-dosage-box" class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                        <div class="bg-slate-950/60 border border-emerald-800/40 rounded-lg px-2.5 py-1.5">
+                            <div class="text-emerald-400/80 text-[10px]">建議力道</div>
+                            <div id="detail-dosage-intensity" class="text-emerald-100 font-medium"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-emerald-800/40 rounded-lg px-2.5 py-1.5">
+                            <div class="text-emerald-400/80 text-[10px]">頻率節奏</div>
+                            <div id="detail-dosage-cycles" class="text-emerald-100 font-medium"></div>
+                        </div>
+                    </div>
+
+                    <!-- P2：視覺呼吸按壓節拍器（緩壓 5s ➔ 停留深呼吸 15s ➔ 緩放 5s） -->
+                    <div class="bg-slate-950/75 border border-emerald-700/40 rounded-xl p-2.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
+                                <div id="metronome-orb" class="metronome-orb w-7 h-7 rounded-full bg-emerald-500/30 border border-emerald-400/70 flex items-center justify-center">
+                                    <span id="metronome-sec" class="text-[11px] font-mono font-bold text-white">5s</span>
+                                </div>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="metronome-phase" class="text-xs font-semibold text-emerald-300 truncate">呼吸按壓節拍引導</div>
+                                <div id="metronome-sub" class="text-[11px] text-slate-400 truncate">緩壓 5s ➔ 停留深呼吸 15s ➔ 緩放 5s</div>
+                            </div>
+                        </div>
+                        <button id="btn-toggle-metronome" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/50 text-xs font-semibold text-emerald-200 transition">
+                            開始
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 對應治本運動 -->
+                <div id="detail-exercise-section" class="space-y-2">
+                    <h3 class="text-xs font-semibold text-violet-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-person-running"></i> 對應治本運動（伸展 ＋ 強化防復發）
+                    </h3>
+                    <div id="detail-exercise-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 對應穴道快速定位（含得氣體感校對） -->
+                <div id="detail-acupoint-section" class="pt-2 border-t border-slate-800 space-y-2">
+                    <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-bullseye"></i> 推薦搭配穴道與體感校對（點擊定位）
+                    </h3>
+                    <div id="detail-acupoint-list" class="grid grid-cols-1 gap-2"></div>
+                </div>
+
+                <!-- P2：純離線舒緩紀錄快速填寫 -->
+                <div class="bg-slate-950/75 border border-sky-700/40 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square"></i> 記錄本次舒緩效果（純本機離線）
+                        </h3>
+                        <span id="log-save-toast" class="hidden text-[11px] text-emerald-400 font-medium">已儲存 ✓</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex flex-col gap-1 text-[11px] text-slate-400">
+                            <span>按前痛度：<strong id="before-score-val" class="text-rose-300 font-mono">6</strong> / 10</span>
+                            <input type="range" id="input-before-score" min="0" max="10" value="6" class="xray-slider w-full">
+                        </label>
+                        <label class="flex flex-col gap-1 text-[11px] text-slate-400">
+                            <span>按後痛度：<strong id="after-score-val" class="text-emerald-300 font-mono">3</strong> / 10</span>
+                            <input type="range" id="input-after-score" min="0" max="10" value="3" class="xray-slider w-full">
+                        </label>
+                    </div>
+                    <button id="btn-save-relief-log" class="w-full py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs font-medium text-sky-200 transition">
+                        儲存至本機舒緩紀錄
+                    </button>
+                </div>
+
+                <!-- 一般安全提醒 -->
+                <div class="bg-amber-950/30 border border-amber-600/40 rounded-xl p-3">
+                    <h3 class="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 安全提醒（紅旗警訊）
+                    </h3>
+                    <p id="detail-red-flag" class="text-[11px] text-amber-100/85 leading-relaxed"></p>
+                </div>
             </div>
         </div>
     </aside>
+
+    <!-- P2：純離線舒緩紀錄與就醫摘要 Modal -->
+    <div id="relief-log-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md px-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md max-h-[80dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left text-sky-400"></i> 離線舒緩紀錄
+                    </h3>
+                    <p class="text-[11px] text-slate-400">資料僅存於本機瀏覽器，不會上傳雲端</p>
+                </div>
+                <button id="btn-close-logs" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="relief-log-list" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs"></div>
+            <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex items-center gap-2">
+                <button id="btn-export-logs" class="flex-1 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/50 text-xs font-semibold text-sky-200 transition">
+                    <i class="fa-regular fa-copy mr-1"></i>複製就醫純文字摘要
+                </button>
+                <button id="btn-clear-logs" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 text-xs text-slate-400 hover:text-rose-300 transition">
+                    清空
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script type="module" src="./js/main.js"></script>
 </body>

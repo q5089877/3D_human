@@ -2,11 +2,18 @@ import { AnatomyDataModel } from './model.js';
 import { AnatomySceneView } from './scene-view.js';
 import { DiagnosisHUDView } from './hud-view.js';
 
+const PAIN_QUALITY_LABELS = {
+    ache: '痠緊悶痛',
+    catch: '動作卡刺痛',
+    red_flag: '麻電/無力/夜間劇痛'
+};
+
 export class DiagnosisPresenter {
     constructor() {
         this.state = {
             layers: { skeleton: true, muscles: true, fascia: false, allAcupoints: false },
             xrayPercent: 0,
+            painQualityFilter: 'ache',
             selectedPainZoneId: null,
             selectedCulpritId: null,
             selectedAcuId: null,
@@ -14,6 +21,7 @@ export class DiagnosisPresenter {
             preferredSideSign: null,
             originPainPoint: null,
             originPainNormal: null,
+            lastDrawerContext: null,
             highlightedMeshes: new Set(),
             relatedAcuIds: [],
             hiddenMeshes: new Set()
@@ -35,11 +43,15 @@ export class DiagnosisPresenter {
                 },
                 onHoverPosition: (x, y) => this.hudView.moveHoverTooltip(x, y),
                 onBodySurfaceClicked: (hit) => this.handleBodySurfaceClick(hit),
-                onAcupointMarkerClicked: (acuId, sideSign) => this.selectAcupointById(acuId, sideSign)
+                onAcupointMarkerClicked: (acuId, sideSign) => this.selectAcupointById(acuId, sideSign),
+                onDebugPick: (info) => this.hudView.showDebugPick(info)
             }
         );
 
         this.hudView.bindPresenter(this);
+        if (this.sceneView.isDebugMode) {
+            this.hudView.enableDebugPanel();
+        }
     }
 
     async start() {
@@ -52,6 +64,7 @@ export class DiagnosisPresenter {
         }
 
         this.sceneView.startRenderLoop();
+        this.hudView.updateLogCountBadges(this.model.getReliefLogs().length);
 
         try {
             this.hudView.setLoadingProgress(5, '正在讀取痛點與穴道資料檔', '載入 data/*.json...', 0);
@@ -70,6 +83,62 @@ export class DiagnosisPresenter {
         }
     }
 
+    onMobileSheetStageChange(stage) {
+        this.sceneView.setMobileSheetStage(stage);
+    }
+
+    setPainQualityFilter(quality) {
+        this.state.painQualityFilter = quality;
+
+        if (this.state.selectedCulpritId) {
+            const painZone = this.state.selectedPainZoneId ? this.model.getPainZoneById(this.state.selectedPainZoneId) : null;
+            // 若在非紅旗模式下且目前痛區有吻合此痛感的新首要兇手，自動切到最吻合的排序首位
+            if (quality !== 'red_flag' && painZone && painZone.culprits && painZone.culprits.length > 1) {
+                const sorted = this._sortCulpritsByTriage(painZone.culprits, quality);
+                if (sorted[0] && sorted[0].id !== this.state.selectedCulpritId && sorted[0].triageMatch) {
+                    this._activateCulprit(sorted[0].id, painZone, null, true, null);
+                    return;
+                }
+            }
+            const ctx = this.state.lastDrawerContext;
+            if (ctx) {
+                const refreshed = { ...ctx, painQualityFilter: quality };
+                if (painZone && painZone.culprits) {
+                    refreshed.culpritOptions = this._sortCulpritsByTriage(painZone.culprits, quality);
+                }
+                this.state.lastDrawerContext = refreshed;
+                this.hudView.renderDiagnosisDrawer(refreshed);
+            }
+        } else if (this.state.lastDrawerContext) {
+            const refreshed = { ...this.state.lastDrawerContext, painQualityFilter: quality };
+            this.state.lastDrawerContext = refreshed;
+            this.hudView.renderDiagnosisDrawer(refreshed);
+        }
+    }
+
+    _sortCulpritsByTriage(culpritRefs, quality) {
+        const items = culpritRefs
+            .map(ref => {
+                const c = this.model.getCulpritById(ref.id);
+                if (!c) return null;
+                const match = Array.isArray(c.painQualities) && c.painQualities.includes(quality);
+                return {
+                    id: c.id,
+                    name: c.name,
+                    role: ref.role,
+                    tag: ref.tag,
+                    isDeep: c.isDeep,
+                    triageMatch: match
+                };
+            })
+            .filter(Boolean);
+
+        if (quality === 'ache' || quality === 'catch') {
+            items.sort((a, b) => Number(b.triageMatch) - Number(a.triageMatch));
+        }
+        return items;
+    }
+
     handleBodySurfaceClick(hit) {
         const clickPoint = hit.point;
         const hitMesh = hit.object;
@@ -82,6 +151,11 @@ export class DiagnosisPresenter {
         let hitNormal = new THREE.Vector3(0, 0, 1);
         if (hit.face) {
             hitNormal = hit.face.normal.clone().transformDirection(hitMesh.matrixWorld).normalize();
+        }
+
+        // 點擊新部位時若先前處於紅旗攔截，重置為一般痠緊模式避免鎖死新查詢
+        if (this.state.painQualityFilter === 'red_flag') {
+            this.state.painQualityFilter = 'ache';
         }
 
         this.state.selectedMesh = hitMesh;
@@ -117,29 +191,37 @@ export class DiagnosisPresenter {
         const acus = this.state.relatedAcuIds.map(id => this.model.getAcupointById(id)).filter(Boolean);
         const fbExercises = (fbCulprit && fbCulprit.exerciseIds ? fbCulprit.exerciseIds : [])
             .map(id => this.model.getExerciseById(id)).filter(Boolean);
-        this.hudView.renderDiagnosisDrawer({
+
+        const vm = {
             badgeText: isBone ? '骨骼支撐結構' : '局部激痛點（阿是穴）',
             zoneTag: fb.region,
             title: hitMesh.userData.zhTitle || (isBone ? '骨骼結構' : '局部肌群反應點'),
             subtitle: isBone ? '這是骨頭本體，放鬆請按壓周圍附著肌肉而非直接硬壓骨頭' : (hitMesh.userData.funcDesc || '按壓有明顯痠痛的局部激痛點'),
             canHideMesh: true,
-            culpritOptions: fbCulprit ? [{ id: fbCulprit.id, name: fbCulprit.name, role: 'local', tag: '鄰近常見兇手', isDeep: fbCulprit.isDeep }] : [],
+            painQualityFilter: this.state.painQualityFilter,
+            culpritOptions: fbCulprit ? [{ id: fbCulprit.id, name: fbCulprit.name, role: 'local', tag: '鄰近常見兇手', isDeep: fbCulprit.isDeep, triageMatch: false }] : [],
             activeCulpritId: null,
             selfTest: null,
             why: isBone ? '骨頭表面痛多半來自「附著在骨頭上的肌腱拉扯」或骨膜發炎，直接按壓骨頭反而容易加重發炎。' : fb.why,
             locate: fb.locate,
             method: fb.method,
+            dosage: { intensity: '5/10 微痠不尖銳', cycles: '2～3 輪，每日 1～2 次' },
             exercises: fbExercises,
             redFlag: this.model.getDefaultRedFlag(),
             acupoints: acus,
             activeAcuId: null
-        });
+        };
+        this.state.lastDrawerContext = vm;
+        this.hudView.renderDiagnosisDrawer(vm);
     }
 
     selectPainZoneById(painZoneId) {
         const painZone = this.model.getPainZoneById(painZoneId);
         if (!painZone || !painZone.culprits || painZone.culprits.length === 0) return;
 
+        if (this.state.painQualityFilter === 'red_flag') {
+            this.state.painQualityFilter = 'ache';
+        }
         this.state.selectedPainZoneId = painZone.id;
         this.state.selectedMesh = null;
         this.state.originPainPoint = null;
@@ -168,7 +250,6 @@ export class DiagnosisPresenter {
         this.state.selectedAcuId = acuIds[0] || null;
         this.state.relatedAcuIds = acuIds;
 
-        // 深層肌肉自動開啟透視，讓表層變透明、直接看清深層兇手
         const deepXray = (this.model.config && this.model.config.defaults && this.model.config.defaults.deepCulpritXrayPercent) || 86;
         if (culprit.isDeep && allowAutoXray) {
             this.state.xrayPercent = deepXray;
@@ -185,7 +266,6 @@ export class DiagnosisPresenter {
         const meshCenter = this.sceneView.getCenterOfMeshes(matchedMeshes);
 
         if (directHit) {
-            // 直接點擊身體時：光標停在使用者實際點擊處，避免鏡頭突襲翻面
             let hitNormal = new THREE.Vector3(0, 0, 1);
             if (directHit.face) {
                 hitNormal = directHit.face.normal.clone().transformDirection(directHit.object.matrixWorld).normalize();
@@ -205,7 +285,6 @@ export class DiagnosisPresenter {
                 this.sceneView.hideAllPinsAndLine();
             }
 
-            // 切換至遠端 / 深層兇手時：保留原本紅點痛處，並拉出 3D 虛線連接至金色兇手位置
             if (this.state.originPainPoint && focusTarget && this.state.originPainPoint.distanceTo(focusTarget) >= 0.14) {
                 this.sceneView.placeOriginPainPin(this.state.originPainPoint, this.state.originPainNormal);
                 this.sceneView.updateReferralLine(this.state.originPainPoint, focusTarget);
@@ -222,34 +301,33 @@ export class DiagnosisPresenter {
         this.sceneView.updateAllMaterials(this.state);
 
         const culpritOptions = painZone
-            ? painZone.culprits
-                .map(ref => {
-                    const c = this.model.getCulpritById(ref.id);
-                    return c ? { id: c.id, name: c.name, role: ref.role, tag: ref.tag, isDeep: c.isDeep } : null;
-                })
-                .filter(Boolean)
+            ? this._sortCulpritsByTriage(painZone.culprits, this.state.painQualityFilter)
             : [];
 
         const acus = acuIds.map(id => this.model.getAcupointById(id)).filter(Boolean);
         const exercises = (culprit.exerciseIds || []).map(id => this.model.getExerciseById(id)).filter(Boolean);
 
-        this.hudView.renderDiagnosisDrawer({
+        const vm = {
             badgeText: culprit.isDeep ? '深層隱藏兇手（已自動透視）' : '痛點排查結果',
             zoneTag: painZone ? painZone.title : '關鍵肌群定位',
             title: culprit.name,
             subtitle: clickedMeshTitle ? `你點選的位置：${clickedMeshTitle}` : (culprit.isDeep ? '已自動將表層肌群半透明化，方便觀察深層位置' : '高亮處為主要肇事肌群，光標為建議按壓點'),
             canHideMesh: Boolean(this.state.selectedMesh),
+            painQualityFilter: this.state.painQualityFilter,
             culpritOptions,
             activeCulpritId: culprit.id,
             selfTest: culprit.selfTest,
             why: culprit.why,
             locate: culprit.howToRelease ? culprit.howToRelease.locate : '',
             method: culprit.howToRelease ? culprit.howToRelease.method : '',
+            dosage: culprit.dosage || { intensity: '5～6/10 微痠感', cycles: '2～3 輪' },
             exercises,
             redFlag: culprit.redFlag || this.model.getDefaultRedFlag(),
             acupoints: acus,
             activeAcuId: this.state.selectedAcuId
-        });
+        };
+        this.state.lastDrawerContext = vm;
+        this.hudView.renderDiagnosisDrawer(vm);
     }
 
     selectAcupointById(acuId, preferredSideSign = null) {
@@ -267,7 +345,6 @@ export class DiagnosisPresenter {
             this.sceneView.focusOnPoint(marker.pos, acu.viewSide || 'front');
         }
 
-        // 若目前已有選中兇手且包含此穴道，只移動焦點與更新按鈕高亮；否則開穴道專頁
         const currentCulprit = this.state.selectedCulpritId ? this.model.getCulpritById(this.state.selectedCulpritId) : null;
         if (currentCulprit && (currentCulprit.acupointIds || []).includes(acu.id)) {
             this.state.relatedAcuIds = currentCulprit.acupointIds;
@@ -281,30 +358,77 @@ export class DiagnosisPresenter {
         this.state.highlightedMeshes.clear();
         this.sceneView.updateAllMaterials(this.state);
 
-        // 找出引用此穴道的首要兇手，帶出對應的改善運動
         const linkedCulprit = this.model.culprits.find(c => (c.acupointIds || []).includes(acu.id));
         const acuExercises = linkedCulprit
             ? (linkedCulprit.exerciseIds || []).map(id => this.model.getExerciseById(id)).filter(Boolean)
             : [];
 
-        this.hudView.renderDiagnosisDrawer({
+        const vm = {
             badgeText: '經絡穴道定位',
             zoneTag: acu.meridian,
             title: acu.name,
             subtitle: '點擊 3D 模型上的金黃色光標位置進行按壓',
             canHideMesh: false,
+            painQualityFilter: this.state.painQualityFilter,
             culpritOptions: [],
             activeCulpritId: null,
             selfTest: null,
             why: `屬於「${acu.meridian}」，按壓此處有明顯痠脹感通常代表對應經絡與周邊肌筋膜氣血瘀滯。`,
             locate: acu.location,
             method: acu.method,
+            dosage: { intensity: '5/10 微痠脹（得氣感）', cycles: '每次 15 秒 × 3 輪' },
             exercises: acuExercises,
             redFlag: this.model.getDefaultRedFlag(),
             acupoints: [acu],
             activeAcuId: acu.id
-        });
+        };
+        this.state.lastDrawerContext = vm;
+        this.hudView.renderDiagnosisDrawer(vm);
     }
+
+    // ==================== 離線舒緩紀錄協調 ====================
+
+    saveCurrentReliefLog(beforeScore, afterScore) {
+        const ctx = this.state.lastDrawerContext;
+        const updated = this.model.addReliefLog({
+            painZoneTitle: ctx ? ctx.zoneTag : '未分類痛區',
+            culpritName: ctx ? ctx.title : '局部激痛點',
+            painQualityLabel: PAIN_QUALITY_LABELS[this.state.painQualityFilter] || '痠緊悶痛',
+            beforeScore,
+            afterScore
+        });
+        this.hudView.updateLogCountBadges(updated.length);
+        this.hudView.showLogSavedToast();
+    }
+
+    openReliefLogsModal() {
+        const logs = this.model.getReliefLogs();
+        this.hudView.renderReliefLogsModal(logs);
+    }
+
+    deleteReliefLog(id) {
+        const updated = this.model.deleteReliefLog(id);
+        this.hudView.updateLogCountBadges(updated.length);
+        this.hudView.renderReliefLogsModal(updated);
+    }
+
+    clearReliefLogs() {
+        const updated = this.model.clearReliefLogs();
+        this.hudView.updateLogCountBadges(0);
+        this.hudView.renderReliefLogsModal(updated);
+    }
+
+    async copyReliefSummary() {
+        const text = this.model.exportReliefSummaryText();
+        try {
+            await navigator.clipboard.writeText(text);
+            this.hudView.showExportCopiedFeedback();
+        } catch (err) {
+            window.prompt('請複製以下就醫參考摘要：', text);
+        }
+    }
+
+    // ==================== 搜尋 / 圖層 / 視角 / 重置 ====================
 
     handleSearchInput(query) {
         const matches = this.model.searchAll(query);
@@ -341,6 +465,7 @@ export class DiagnosisPresenter {
         this.state.hiddenMeshes.clear();
         this.sceneView.invalidateVisibleCandidates();
         this.hudView.updateHiddenCounter(0);
+        this.sceneView.requestRender();
     }
 
     focusCurrentSelection() {
@@ -360,6 +485,8 @@ export class DiagnosisPresenter {
         this.state.selectedCulpritId = null;
         this.state.selectedAcuId = null;
         this.state.selectedMesh = null;
+        this.state.originPainPoint = null;
+        this.state.originPainNormal = null;
         this.state.highlightedMeshes.clear();
         this.state.relatedAcuIds = [];
         this.state.hiddenMeshes.clear();
@@ -377,6 +504,8 @@ export class DiagnosisPresenter {
         this.state.preferredSideSign = null;
         this.state.originPainPoint = null;
         this.state.originPainNormal = null;
+        this.state.painQualityFilter = 'ache';
+        this.state.lastDrawerContext = null;
         this.state.highlightedMeshes.clear();
         this.state.relatedAcuIds = [];
         this.state.xrayPercent = 0;

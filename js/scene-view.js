@@ -4,12 +4,14 @@ export class AnatomySceneView {
         this.model = dataModel;
         this.callbacks = callbacks;
 
+        this.isDebugMode = new URLSearchParams(window.location.search).get('debug') === '1';
+        this.mobileSheetStage = 'closed'; // 'closed' | 'peek' | 'half' | 'full'
+
         this.interactiveObjects = [];
         this.bodyMeshesOnly = [];
         this.acupointWorldMarkers = [];
         this._visibleCandidatesCache = null;
 
-        // 材質池：依原始 material.uuid 共用，將 X-Ray 調整從 O(2342) 降為 O(~10)
         this.baseMaterialPools = {
             muscle: new Map(),
             fascia: new Map(),
@@ -26,16 +28,30 @@ export class AnatomySceneView {
         this.totalLoadedMeshes = 0;
         this.hoveredMesh = null;
         this.pointerDownPos = { x: 0, y: 0 };
+        this.pointerDownTime = 0;
 
         this._pendingPointerEvent = null;
         this._hoverRafId = null;
+        this._renderRafId = null;
+        this._pulseTimerId = null;
         this._sharedDracoLoader = null;
         this._sharedAcuGeo = new THREE.SphereGeometry(0.02, 16, 16);
+        this._sharedAcuHitGeo = new THREE.SphereGeometry(0.058, 10, 10);
+        this._sharedAcuHitMat = new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0,
+            depthWrite: false
+        });
+        this._tmpToCam = new THREE.Vector3();
 
+        // 穴道正反面材質（背面自動淡化，消除前後穿透視覺混淆）
         this.acuMats = {
             dim: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.2, emissive: 0xd97706, emissiveIntensity: 0.8 }),
             active: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf59e0b, emissiveIntensity: 1.5 }),
-            related: new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 1.3 })
+            related: new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 1.3 }),
+            dimBack: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, emissive: 0xd97706, emissiveIntensity: 0.4, transparent: true, opacity: 0.22, depthWrite: false }),
+            activeBack: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf59e0b, emissiveIntensity: 0.9, transparent: true, opacity: 0.42, depthWrite: false }),
+            relatedBack: new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 0.7, transparent: true, opacity: 0.32, depthWrite: false })
         };
 
         this.highlightMat = new THREE.MeshStandardMaterial({
@@ -82,7 +98,7 @@ export class AnatomySceneView {
 
         this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
-        this.controls.dampingFactor = 0.06;
+        this.controls.dampingFactor = 0.07;
         this.controls.target.set(0, 0.1, 0);
         this.controls.minDistance = 0.4;
         this.controls.maxDistance = 10;
@@ -151,42 +167,102 @@ export class AnatomySceneView {
 
     _bindEvents() {
         window.addEventListener('resize', () => this.onWindowResize());
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) this.requestRender();
+        });
         this.renderer.domElement.addEventListener('pointermove', (e) => this.onPointerMove(e));
         this.renderer.domElement.addEventListener('pointerdown', (e) => this.onPointerDown(e));
         this.renderer.domElement.addEventListener('pointerup', (e) => this.onPointerUp(e));
         this.controls.addEventListener('start', () => {
             this.targetCameraPos = null;
             this.targetControlsLookAt = null;
+            this.requestRender();
+        });
+        this.controls.addEventListener('change', () => {
+            this.requestRender();
         });
     }
 
+    /**
+     * 按需渲染（On-Demand Rendering）：
+     * - 操作/阻尼/運鏡期間以 60fps 渲染
+     * - 僅剩光標脈動時降至 ~16fps 省電模式
+     * - 完全靜止或分頁背景化時停止 RAF，降低手機發熱與耗電
+     */
+    requestRender() {
+        if (document.hidden) return;
+        if (this._pulseTimerId !== null) {
+            clearTimeout(this._pulseTimerId);
+            this._pulseTimerId = null;
+        }
+        if (this._renderRafId !== null) return;
+        this._renderRafId = requestAnimationFrame(() => this._renderFrame());
+    }
+
     startRenderLoop() {
-        const animate = () => {
-            requestAnimationFrame(animate);
-            const t = this.clock.getElapsedTime();
+        this.requestRender();
+    }
 
-            if (this.activePinGroup && this.activePinGroup.visible) {
-                const pulse = 1 + Math.sin(t * 6) * 0.22;
-                this.activePinGroup.children[1].scale.set(pulse, pulse, 1);
-            }
-            if (this.originPainPinGroup && this.originPainPinGroup.visible) {
-                const pulseOrigin = 1 + Math.cos(t * 5) * 0.18;
-                this.originPainPinGroup.children[1].scale.set(pulseOrigin, pulseOrigin, 1);
-            }
+    _renderFrame() {
+        this._renderRafId = null;
+        const t = this.clock.getElapsedTime();
 
-            if (this.targetCameraPos && this.targetControlsLookAt) {
-                this.camera.position.lerp(this.targetCameraPos, 0.08);
-                this.controls.target.lerp(this.targetControlsLookAt, 0.08);
-                if (this.camera.position.distanceTo(this.targetCameraPos) < 0.04) {
-                    this.targetCameraPos = null;
-                    this.targetControlsLookAt = null;
-                }
-            }
+        const hasPinPulse = (this.activePinGroup && this.activePinGroup.visible) ||
+            (this.originPainPinGroup && this.originPainPinGroup.visible);
 
-            this.controls.update();
-            this.renderer.render(this.scene, this.camera);
-        };
-        animate();
+        if (this.activePinGroup && this.activePinGroup.visible) {
+            const pulse = 1 + Math.sin(t * 6) * 0.22;
+            this.activePinGroup.children[1].scale.set(pulse, pulse, 1);
+        }
+        if (this.originPainPinGroup && this.originPainPinGroup.visible) {
+            const pulseOrigin = 1 + Math.cos(t * 5) * 0.18;
+            this.originPainPinGroup.children[1].scale.set(pulseOrigin, pulseOrigin, 1);
+        }
+
+        let isLerping = false;
+        if (this.targetCameraPos && this.targetControlsLookAt) {
+            this.camera.position.lerp(this.targetCameraPos, 0.1);
+            this.controls.target.lerp(this.targetControlsLookAt, 0.1);
+            if (this.camera.position.distanceTo(this.targetCameraPos) < 0.035 &&
+                this.controls.target.distanceTo(this.targetControlsLookAt) < 0.02) {
+                this.camera.position.copy(this.targetCameraPos);
+                this.controls.target.copy(this.targetControlsLookAt);
+                this.targetCameraPos = null;
+                this.targetControlsLookAt = null;
+            } else {
+                isLerping = true;
+            }
+        }
+
+        const controlsMoved = this.controls.update();
+
+        if (this.allAcupointGroup.visible && this.acupointWorldMarkers.length > 0) {
+            this._updateAcupointFacing();
+        }
+
+        this.renderer.render(this.scene, this.camera);
+
+        if (isLerping || controlsMoved) {
+            this.requestRender();
+        } else if (hasPinPulse && !document.hidden) {
+            this._pulseTimerId = setTimeout(() => {
+                this._pulseTimerId = null;
+                this.requestRender();
+            }, 60);
+        }
+    }
+
+    _updateAcupointFacing() {
+        for (let i = 0; i < this.acupointWorldMarkers.length; i++) {
+            const marker = this.acupointWorldMarkers[i];
+            this._tmpToCam.subVectors(this.camera.position, marker.pos).normalize();
+            const isFront = marker.normal.dot(this._tmpToCam) >= -0.05;
+            const role = marker.role || 'dim';
+            const targetMat = isFront ? this.acuMats[role] : this.acuMats[`${role}Back`];
+            if (marker.mesh.material !== targetMat) {
+                marker.mesh.material = targetMat;
+            }
+        }
     }
 
     _getGLTFLoader() {
@@ -260,6 +336,10 @@ export class AnatomySceneView {
         this._visibleCandidatesCache = null;
     }
 
+    setMobileSheetStage(stage) {
+        this.mobileSheetStage = stage || 'closed';
+    }
+
     _isFloatingLabelMesh(mesh) {
         const nameLower = (mesh.name || '').toLowerCase();
         return nameLower.includes('system') || nameLower.includes('text') || nameLower.includes('label') || nameLower.includes('title');
@@ -306,6 +386,7 @@ export class AnatomySceneView {
             sharedScale = 4.2 / Math.max(size.x, size.y, size.z);
             hasSharedTransform = true;
             this._normalizeAndIndexModel(skelScene, 'skeleton', sharedScale, sharedCenter, this.skeletonGroup);
+            this.requestRender();
         } catch (err) {
             console.warn('[Scene] 骨骼模型載入失敗:', err);
         }
@@ -328,7 +409,8 @@ export class AnatomySceneView {
             this._normalizeAndIndexModel(muscScene, 'muscle', sharedScale, sharedCenter, this.muscleGroup);
             this.snapAcupointsToAnatomyMeshes();
             this.invalidateVisibleCandidates();
-            this.model.validateData(this.bodyMeshesOnly);
+            this.model.validateData(this.bodyMeshesOnly, this.acupointWorldMarkers, this.humanBodyBounds);
+            this.requestRender();
         };
 
         try {
@@ -377,7 +459,8 @@ export class AnatomySceneView {
             this._normalizeAndIndexModel(rootScene, 'muscle', scale, center, this.muscleGroup);
             this.snapAcupointsToAnatomyMeshes();
             this.invalidateVisibleCandidates();
-            this.model.validateData(this.bodyMeshesOnly);
+            this.model.validateData(this.bodyMeshesOnly, this.acupointWorldMarkers, this.humanBodyBounds);
+            this.requestRender();
             this.callbacks.onLoadProgress(100, '本地模型載入完成', `已成功解析 ${this.totalLoadedMeshes} 個網格`, this.totalLoadedMeshes);
         } catch (err) {
             console.error('[Scene] 本地 GLB 載入失敗:', err);
@@ -529,19 +612,31 @@ export class AnatomySceneView {
                     finalSurfacePos = hits[0].point.clone().addScaledVector(surfaceNormal, 0.008);
                 }
 
-                const markerMesh = new THREE.Mesh(this._sharedAcuGeo, this.acuMats.dim);
-                markerMesh.position.copy(finalSurfacePos);
-                markerMesh.userData = { type: 'acupoint', acuId: acu.id, zhTitle: acu.name, sideSign };
+                // 視覺球體（小巧 r=0.02）+ 透明放大碰撞盒（r=0.058，解決手機點不中問題）
+                const visualMesh = new THREE.Mesh(this._sharedAcuGeo, this.acuMats.dim);
+                visualMesh.position.copy(finalSurfacePos);
 
-                this.allAcupointGroup.add(markerMesh);
-                this.interactiveObjects.push(markerMesh);
+                const hitProxyMesh = new THREE.Mesh(this._sharedAcuHitGeo, this._sharedAcuHitMat);
+                hitProxyMesh.position.copy(finalSurfacePos);
+                hitProxyMesh.userData = {
+                    type: 'acupoint',
+                    acuId: acu.id,
+                    zhTitle: acu.name,
+                    sideSign,
+                    visualMesh
+                };
+
+                this.allAcupointGroup.add(visualMesh, hitProxyMesh);
+                this.interactiveObjects.push(hitProxyMesh);
                 this.acupointWorldMarkers.push({
                     acuId: acu.id,
                     zone: acu.zone,
                     sideSign,
+                    role: 'dim',
                     pos: finalSurfacePos,
                     normal: surfaceNormal,
-                    mesh: markerMesh
+                    mesh: visualMesh,
+                    hitProxy: hitProxyMesh
                 });
             });
         });
@@ -574,9 +669,6 @@ export class AnatomySceneView {
         return box.getCenter(new THREE.Vector3());
     }
 
-    /**
-     * Dirty-Flag 快取候選清單，避免 pointermove 每幀 filter 2,300+ 物件
-     */
     getVisibleCandidates() {
         if (this._visibleCandidatesCache) return this._visibleCandidatesCache;
 
@@ -599,6 +691,8 @@ export class AnatomySceneView {
 
     onPointerDown(event) {
         this.pointerDownPos = { x: event.clientX, y: event.clientY };
+        this.pointerDownTime = performance.now();
+        this.requestRender();
     }
 
     onPointerMove(event) {
@@ -629,8 +723,11 @@ export class AnatomySceneView {
     }
 
     onPointerUp(event) {
-        const moveThreshold = event.pointerType === 'touch' ? 10 : 6;
-        if (Math.hypot(event.clientX - this.pointerDownPos.x, event.clientY - this.pointerDownPos.y) > moveThreshold) return;
+        // 雙重防誤觸門檻：位移 < 6px(桌機)/8px(觸控) 且按壓時間 < 280ms 才判定為點擊
+        const moveThreshold = event.pointerType === 'touch' ? 8 : 6;
+        const dist = Math.hypot(event.clientX - this.pointerDownPos.x, event.clientY - this.pointerDownPos.y);
+        const elapsed = performance.now() - this.pointerDownTime;
+        if (dist > moveThreshold || elapsed > 280) return;
 
         this._updateMouseNDC(event);
         this.raycaster.setFromCamera(this.mouse, this.camera);
@@ -641,9 +738,46 @@ export class AnatomySceneView {
             if (hit.object.userData.type === 'acupoint') {
                 this.callbacks.onAcupointMarkerClicked(hit.object.userData.acuId, hit.object.userData.sideSign);
             } else {
+                if (this.isDebugMode && this.callbacks.onDebugPick) {
+                    this._emitDebugPick(hit);
+                }
                 this.callbacks.onBodySurfaceClicked(hit);
             }
         }
+    }
+
+    _emitDebugPick(hit) {
+        const mesh = hit.object;
+        const ud = mesh.userData || {};
+        const p = hit.point;
+        let normal = new THREE.Vector3(0, 0, 1);
+        if (hit.face) {
+            normal = hit.face.normal.clone().transformDirection(mesh.matrixWorld).normalize();
+        }
+        const c = ud.worldCenter || new THREE.Vector3();
+        const s = ud.worldSize || new THREE.Vector3(1, 1, 1);
+        const sideSign = c.x >= this.humanBodyCenter.x ? 1 : -1;
+        const offsetRatio = [
+            Number((((p.x - c.x) / Math.max(s.x, 0.001)) * sideSign).toFixed(2)),
+            Number(((p.y - c.y) / Math.max(s.y, 0.001)).toFixed(2)),
+            Number(((p.z - c.z) / Math.max(s.z, 0.001)).toFixed(2))
+        ];
+        const rayDir = [
+            Number((normal.x * sideSign).toFixed(2)),
+            Number(normal.y.toFixed(2)),
+            Number(normal.z.toFixed(2))
+        ];
+
+        this.callbacks.onDebugPick({
+            rawName: ud.rawName || mesh.name,
+            normName: ud.normName || '',
+            zhTitle: ud.zhTitle || '',
+            zone: ud.zone || 'torso',
+            worldPoint: [Number(p.x.toFixed(3)), Number(p.y.toFixed(3)), Number(p.z.toFixed(3))],
+            worldNormal: [Number(normal.x.toFixed(2)), Number(normal.y.toFixed(2)), Number(normal.z.toFixed(2))],
+            offsetRatio,
+            rayDir
+        });
     }
 
     placeSurfacePin(pos, normal) {
@@ -653,11 +787,13 @@ export class AnatomySceneView {
             this.activePinGroup.lookAt(this.activePinGroup.position.clone().add(normal));
         }
         this.activePinGroup.visible = true;
+        this.requestRender();
     }
 
     placeOriginPainPin(pos, normal) {
         if (!pos) {
             this.originPainPinGroup.visible = false;
+            this.requestRender();
             return;
         }
         this.originPainPinGroup.position.copy(pos);
@@ -666,16 +802,17 @@ export class AnatomySceneView {
             this.originPainPinGroup.lookAt(this.originPainPinGroup.position.clone().add(normal));
         }
         this.originPainPinGroup.visible = true;
+        this.requestRender();
     }
 
     updateReferralLine(fromPos, toPos) {
         if (!fromPos || !toPos || fromPos.distanceTo(toPos) < 0.14) {
             this.referralLine.visible = false;
+            this.requestRender();
             return;
         }
 
         const mid = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5);
-        // 微微向外側拱起，讓 3D 空間連線更具立體辨識度
         const outward = new THREE.Vector3(mid.x - this.humanBodyCenter.x, 0.08, mid.z - this.humanBodyCenter.z);
         if (outward.lengthSq() > 0.0001) {
             outward.normalize().multiplyScalar(0.12);
@@ -689,12 +826,14 @@ export class AnatomySceneView {
         this.referralLine.geometry = new THREE.BufferGeometry().setFromPoints(points);
         this.referralLine.computeLineDistances();
         this.referralLine.visible = true;
+        this.requestRender();
     }
 
     hideAllPinsAndLine() {
         if (this.activePinGroup) this.activePinGroup.visible = false;
         if (this.originPainPinGroup) this.originPainPinGroup.visible = false;
         if (this.referralLine) this.referralLine.visible = false;
+        this.requestRender();
     }
 
     hideSurfacePin() {
@@ -723,17 +862,12 @@ export class AnatomySceneView {
         }
     }
 
-    /**
-     * 增量 Hover 更新：僅切換 2 個 Mesh 的共用材質指標（O(1)）
-     */
     updateHoverMaterialOnly(prevMesh, nextMesh, state) {
         if (prevMesh) this._resolveMeshMaterial(prevMesh, state);
         if (nextMesh) this._resolveMeshMaterial(nextMesh, state);
+        this.requestRender();
     }
 
-    /**
-     * 材質池化更新：X-Ray 僅更新 ~10 個共用材質（O(1)），並只更新有變動的高亮 Mesh 與穴道球
-     */
     updateAllMaterials(state) {
         const muscleOpacity = Math.max(0.08, 1 - (state.xrayPercent / 100) * 0.92);
         const shouldBeTransparent = muscleOpacity < 0.99;
@@ -751,13 +885,11 @@ export class AnatomySceneView {
         updatePoolOpacity(this.baseMaterialPools.muscle);
         updatePoolOpacity(this.baseMaterialPools.fascia);
 
-        // 還原舊的高亮網格
         this.activeHighlightMeshes.forEach(mesh => {
             this._resolveMeshMaterial(mesh, state);
         });
         this.activeHighlightMeshes.clear();
 
-        // 套用新的高亮網格
         state.highlightedMeshes.forEach(mesh => {
             this._resolveMeshMaterial(mesh, state);
             this.activeHighlightMeshes.add(mesh);
@@ -770,25 +902,32 @@ export class AnatomySceneView {
             this._resolveMeshMaterial(this.hoveredMesh, state);
         }
 
-        // 更新穴道標記球（僅 ~40 個）
         for (let i = 0; i < this.acupointWorldMarkers.length; i++) {
             const marker = this.acupointWorldMarkers[i];
-            if (marker.acuId === state.selectedAcuId) marker.mesh.material = this.acuMats.active;
-            else if (state.relatedAcuIds.includes(marker.acuId)) marker.mesh.material = this.acuMats.related;
-            else marker.mesh.material = this.acuMats.dim;
+            if (marker.acuId === state.selectedAcuId) marker.role = 'active';
+            else if (state.relatedAcuIds.includes(marker.acuId)) marker.role = 'related';
+            else marker.role = 'dim';
         }
+        this._updateAcupointFacing();
+        this.requestRender();
     }
 
     focusOnPoint(point, viewSide = 'front') {
         if (!point) return;
         const isMobile = window.innerWidth < 640;
-        const yLookOffset = isMobile ? -0.45 : 0;
-        const dist = isMobile ? 2.6 : 2.3;
+        let yLookOffset = 0;
+        if (isMobile) {
+            if (this.mobileSheetStage === 'half') yLookOffset = -0.45;
+            else if (this.mobileSheetStage === 'peek') yLookOffset = -0.15;
+            else if (this.mobileSheetStage === 'full') yLookOffset = -0.65;
+            else yLookOffset = -0.4;
+        }
+        const dist = isMobile ? 2.65 : 2.3;
 
         this.targetControlsLookAt = new THREE.Vector3(point.x, point.y + yLookOffset, point.z);
 
-        if (viewSide === 'side') {
-            const sideSign = point.x >= this.humanBodyCenter.x ? 1 : -1;
+        if (viewSide === 'side' || viewSide === 'left' || viewSide === 'right') {
+            const sideSign = viewSide === 'left' ? -1 : (viewSide === 'right' ? 1 : (point.x >= this.humanBodyCenter.x ? 1 : -1));
             this.targetCameraPos = new THREE.Vector3(
                 point.x + sideSign * dist,
                 point.y + yLookOffset + 0.12,
@@ -807,6 +946,7 @@ export class AnatomySceneView {
                 point.z + dist
             );
         }
+        this.requestRender();
     }
 
     focusActivePin() {
@@ -821,7 +961,9 @@ export class AnatomySceneView {
         this.targetControlsLookAt = new THREE.Vector3(0, 0.1, 0);
         if (side === 'front') this.targetCameraPos = new THREE.Vector3(0, 0.6, 5.8);
         else if (side === 'back') this.targetCameraPos = new THREE.Vector3(0, 0.6, -5.8);
-        else if (side === 'side') this.targetCameraPos = new THREE.Vector3(5.8, 0.6, 0);
+        else if (side === 'left') this.targetCameraPos = new THREE.Vector3(-5.8, 0.6, 0);
+        else if (side === 'right' || side === 'side') this.targetCameraPos = new THREE.Vector3(5.8, 0.6, 0);
+        this.requestRender();
     }
 
     zoomCamera(delta) {
@@ -829,6 +971,7 @@ export class AnatomySceneView {
         const dist = THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target) + delta, 0.4, 10);
         this.targetCameraPos = new THREE.Vector3().copy(this.controls.target).addScaledVector(dir, dist);
         this.targetControlsLookAt = this.controls.target.clone();
+        this.requestRender();
     }
 
     setLayerVisibility(layerName, isVisible) {
@@ -837,11 +980,13 @@ export class AnatomySceneView {
         else if (layerName === 'fascia') this.fasciaGroup.visible = isVisible;
         else if (layerName === 'allAcupoints') this.allAcupointGroup.visible = isVisible;
         this.invalidateVisibleCandidates();
+        this.requestRender();
     }
 
     onWindowResize() {
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.requestRender();
     }
 }

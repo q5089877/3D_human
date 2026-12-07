@@ -22,7 +22,19 @@
         "exerciseIds": [
             "ex_jaw_relax",
             "ex_chin_tuck"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "長時間盯螢幕",
+            "磨牙或緊咬牙關"
+        ],
+        "dosage": {
+            "intensity": "4～5/10 輕柔微痠",
+            "holdSec": 15,
+            "cycles": "2～3 輪，每日 1～2 次"
+        }
     },
     {
         "id": "culprit_scm",
@@ -47,7 +59,20 @@
         "exerciseIds": [
             "ex_scm_stretch",
             "ex_chin_tuck"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "低頭滑手機",
+            "轉頭看旁邊"
+        ],
+        "dosage": {
+            "intensity": "3～4/10 輕捏勿深壓",
+            "holdSec": 10,
+            "cycles": "2 輪，避開頸動脈脈搏"
+        }
     },
     {
         "id": "culprit_suboccipital",
@@ -75,7 +100,19 @@
         "exerciseIds": [
             "ex_chin_tuck",
             "ex_upper_trap_stretch"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "長時間低頭",
+            "收下巴看手機"
+        ],
+        "dosage": {
+            "intensity": "5/10 溫和痠脹",
+            "holdSec": 15,
+            "cycles": "2～3 輪，配合深呼吸"
+        }
     },
     {
         "id": "culprit_upper_trapezius",
@@ -100,7 +137,19 @@
         "exerciseIds": [
             "ex_upper_trap_stretch",
             "ex_scapula_retract"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "打字聳肩",
+            "提重物或背單肩包"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 痠而不僵",
+            "holdSec": 15,
+            "cycles": "3 輪，每日 1～2 次"
+        }
     },
     {
         "id": "culprit_levator_scapulae",
@@ -125,7 +174,20 @@
         "exerciseIds": [
             "ex_levator_stretch",
             "ex_scapula_retract"
-        ]
+        ],
+        "painQualities": [
+            "catch",
+            "ache"
+        ],
+        "triggerActions": [
+            "低頭轉向對側",
+            "睡醒落枕轉頭"
+        ],
+        "dosage": {
+            "intensity": "5/10 漸進輕壓",
+            "holdSec": 15,
+            "cycles": "2～3 輪，急性期減輕力道"
+        }
     },
     {
         "id": "culprit_rhomboid",
@@ -152,7 +214,19 @@
         "exerciseIds": [
             "ex_doorway_pec",
             "ex_wall_angel"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "久坐圓肩打電腦",
+            "夾背挺胸"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 痠爽感",
+            "holdSec": 15,
+            "cycles": "3 輪，搭配網球靠牆"
+        }
     },
     {
         "id": "culprit_pec_minor",
@@ -177,7 +251,20 @@
         "exerciseIds": [
             "ex_doorway_pec",
             "ex_wall_angel"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "長期駝背用滑鼠",
+            "雙手往後擴胸"
+        ],
+        "dosage": {
+            "intensity": "4～5/10 微痠（有手麻即停）",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_pec_major",
@@ -202,7 +289,19 @@
         "exerciseIds": [
             "ex_doorway_pec",
             "ex_scapula_retract"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "含胸駝背",
+            "伏地挺身或臥推後"
+        ],
+        "dosage": {
+            "intensity": "5/10 溫和推揉",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_supraspinatus",
@@ -227,7 +326,19 @@
         "exerciseIds": [
             "ex_wall_slide_serratus",
             "ex_external_rotation"
-        ]
+        ],
+        "painQualities": [
+            "catch"
+        ],
+        "triggerActions": [
+            "手側舉 60°～120°",
+            "舉手吹頭髮或穿衣"
+        ],
+        "dosage": {
+            "intensity": "4～5/10 避開尖銳夾痛",
+            "holdSec": 15,
+            "cycles": "2 輪，不可硬壓骨脊"
+        }
     },
     {
         "id": "culprit_deltoid",
@@ -252,7 +363,20 @@
         "exerciseIds": [
             "ex_external_rotation",
             "ex_wall_slide_serratus"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "側睡壓到肩膀",
+            "反覆提舉重物"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 微痠感",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_triceps",
@@ -278,7 +402,20 @@
         "exerciseIds": [
             "ex_triceps_overhead",
             "ex_scapula_retract"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "手肘撐桌",
+            "推門或伏地挺身"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 微痠感",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_forearm_extensors",
@@ -305,7 +442,20 @@
         "exerciseIds": [
             "ex_wrist_extensor_stretch",
             "ex_wrist_eccentric"
-        ]
+        ],
+        "painQualities": [
+            "catch",
+            "ache"
+        ],
+        "triggerActions": [
+            "扭毛巾或提水壺",
+            "翹腕用滑鼠打字"
+        ],
+        "dosage": {
+            "intensity": "5/10 壓肌腹不壓骨頭",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_forearm_flexors",
@@ -332,7 +482,19 @@
         "exerciseIds": [
             "ex_wrist_flexor_stretch",
             "ex_wrist_extensor_stretch"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "手腕壓桌緣打字",
+            "長時間抓握滑鼠"
+        ],
+        "dosage": {
+            "intensity": "4～5/10 溫和撥揉",
+            "holdSec": 15,
+            "cycles": "2 輪，避開腕心麻電"
+        }
     },
     {
         "id": "culprit_hand_thumb",
@@ -359,7 +521,20 @@
         "exerciseIds": [
             "ex_wrist_flexor_stretch",
             "ex_wrist_extensor_stretch"
-        ]
+        ],
+        "painQualities": [
+            "catch",
+            "ache"
+        ],
+        "triggerActions": [
+            "單手滑手機",
+            "捏握或開瓶蓋"
+        ],
+        "dosage": {
+            "intensity": "5/10 朝食指骨斜壓",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_erector_ql",
@@ -387,7 +562,20 @@
         "exerciseIds": [
             "ex_cat_cow",
             "ex_dead_bug"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "久坐站起瞬間",
+            "彎腰穿鞋或側彎"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 僅壓脊椎旁肌肉",
+            "holdSec": 15,
+            "cycles": "3 輪，勿壓脊椎骨"
+        }
     },
     {
         "id": "culprit_rectus_abdominis",
@@ -415,7 +603,19 @@
         "exerciseIds": [
             "ex_kneeling_hip_flexor",
             "ex_dead_bug"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "久坐彎腰",
+            "站直伸懶腰拉扯"
+        ],
+        "dosage": {
+            "intensity": "3～4/10 掌心溫和摩腹",
+            "holdSec": 15,
+            "cycles": "2 輪，飯後 1 小時後再做"
+        }
     },
     {
         "id": "culprit_iliopsoas",
@@ -442,7 +642,20 @@
         "exerciseIds": [
             "ex_kneeling_hip_flexor",
             "ex_glute_bridge"
-        ]
+        ],
+        "painQualities": [
+            "catch",
+            "ache"
+        ],
+        "triggerActions": [
+            "久坐站起來挺腰",
+            "抬高膝蓋跨步"
+        ],
+        "dosage": {
+            "intensity": "4/10 優先伸展、輕柔指壓",
+            "holdSec": 15,
+            "cycles": "2 輪，避開鼠蹊脈搏"
+        }
     },
     {
         "id": "culprit_piriformis",
@@ -468,7 +681,20 @@
         "exerciseIds": [
             "ex_figure4_stretch",
             "ex_glute_bridge"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "久坐硬椅",
+            "翹二郎腿或起身跨步"
+        ],
+        "dosage": {
+            "intensity": "5/10 避開電擊麻感",
+            "holdSec": 15,
+            "cycles": "2～3 輪，搭配 4 字伸展"
+        }
     },
     {
         "id": "culprit_glute_med",
@@ -493,7 +719,20 @@
         "exerciseIds": [
             "ex_clamshell",
             "ex_figure4_stretch"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "久站單腳重心",
+            "上下樓梯或側睡"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 網球靠牆滾壓",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_itb_vastus",
@@ -520,7 +759,20 @@
         "exerciseIds": [
             "ex_clamshell",
             "ex_quad_stretch"
-        ]
+        ],
+        "painQualities": [
+            "catch",
+            "ache"
+        ],
+        "triggerActions": [
+            "跑步或下樓梯",
+            "側躺壓大腿外側"
+        ],
+        "dosage": {
+            "intensity": "5/10 推按前外側肌肉",
+            "holdSec": 15,
+            "cycles": "2～3 輪，勿壓膝蓋骨"
+        }
     },
     {
         "id": "culprit_quads",
@@ -547,7 +799,20 @@
         "exerciseIds": [
             "ex_quad_stretch",
             "ex_glute_bridge"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "深蹲或爬樓梯",
+            "久坐起立膝前緊"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 順肌肉往下推",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_hamstrings",
@@ -575,7 +840,19 @@
         "exerciseIds": [
             "ex_hamstring_stretch",
             "ex_glute_bridge"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "久坐後腿緊繃",
+            "彎腰摸腳尖拉扯"
+        ],
+        "dosage": {
+            "intensity": "5/10（膝窩僅 3/10 輕壓）",
+            "holdSec": 15,
+            "cycles": "2～3 輪"
+        }
     },
     {
         "id": "culprit_tibialis_anterior",
@@ -600,7 +877,19 @@
         "exerciseIds": [
             "ex_calf_wall_stretch",
             "ex_heel_raise_ankle"
-        ]
+        ],
+        "painQualities": [
+            "ache"
+        ],
+        "triggerActions": [
+            "逛街走久",
+            "穿硬底鞋或快走"
+        ],
+        "dosage": {
+            "intensity": "5/10 壓脛骨外側肌肉",
+            "holdSec": 15,
+            "cycles": "2～3 輪，勿壓硬骨"
+        }
     },
     {
         "id": "culprit_gastrocnemius",
@@ -626,6 +915,19 @@
         "exerciseIds": [
             "ex_calf_wall_stretch",
             "ex_heel_raise_ankle"
-        ]
+        ],
+        "painQualities": [
+            "ache",
+            "catch"
+        ],
+        "triggerActions": [
+            "久站下班",
+            "半夜抽筋或早起第一步"
+        ],
+        "dosage": {
+            "intensity": "5～6/10 由下往上推揉",
+            "holdSec": 15,
+            "cycles": "3 輪，搭配弓箭步伸展"
+        }
     }
 ]

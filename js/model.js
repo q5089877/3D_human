@@ -14,6 +14,7 @@ export class AnatomyDataModel {
         this.culpritMap = new Map();
         this.painZoneMap = new Map();
         this.exerciseMap = new Map();
+        this.logStorageKey = '3d_human_relief_logs_v1';
     }
 
     normalizeToken(str) {
@@ -253,9 +254,9 @@ export class AnatomyDataModel {
     }
 
     /**
-     * 啟動期資料校驗：在 Console 回報拼錯的 ID 或在 3D 模型中匹配不到網格的 keyword
+     * 啟動期資料校驗：檢查 ID 引用、Mesh 關鍵字匹配，以及穴道 3D 座標是否落在身體 Bounding Box 合理範圍內
      */
-    validateData(bodyMeshes) {
+    validateData(bodyMeshes, acupointWorldMarkers = [], humanBodyBounds = null) {
         const issues = [];
 
         this.painZones.forEach(pz => {
@@ -297,14 +298,107 @@ export class AnatomyDataModel {
             }
         });
 
+        // Bounding Box 座標邊界與分區貼合校驗，防止穴道飄移或懸空
+        if (acupointWorldMarkers.length > 0 && humanBodyBounds && !humanBodyBounds.isEmpty()) {
+            const safeBounds = humanBodyBounds.clone().expandByScalar(0.15);
+            const zoneBoxes = new Map();
+            bodyMeshes.forEach(m => {
+                if (m.userData.type === 'fascia') return;
+                const z = m.userData.zone;
+                if (!zoneBoxes.has(z)) zoneBoxes.set(z, new THREE.Box3());
+                zoneBoxes.get(z).union(m.userData.worldBox);
+            });
+
+            acupointWorldMarkers.forEach(marker => {
+                if (!safeBounds.containsPoint(marker.pos)) {
+                    issues.push(`[BBox校驗] 穴道 "${marker.acuId}" 座標超出人體外框範圍 (${marker.pos.toArray().map(n => n.toFixed(2)).join(', ')})`);
+                }
+                const zBox = zoneBoxes.get(marker.zone);
+                if (zBox && zBox.distanceToPoint(marker.pos) > 0.25) {
+                    issues.push(`[BBox校驗] 穴道 "${marker.acuId}" 偏離所屬分區 "${marker.zone}" 超過 0.25 單位`);
+                }
+            });
+        }
+
         if (issues.length > 0) {
-            console.groupCollapsed(`[DataValidator] 發現 ${issues.length} 項資料對應警告`);
+            console.groupCollapsed(`[DataValidator] 發現 ${issues.length} 項資料/座標校驗警告`);
             issues.forEach(msg => console.warn(msg));
             console.groupEnd();
         } else {
-            console.info(`[DataValidator] 資料校驗通過 (${this.painZones.length} 痛區 / ${this.culprits.length} 兇手 / ${this.acupoints.length} 穴道 / ${this.exercises.length} 運動)`);
+            console.info(`[DataValidator] 資料與 3D 座標校驗通過 (${this.painZones.length} 痛區 / ${this.culprits.length} 兇手 / ${this.acupoints.length} 穴道 / ${this.exercises.length} 運動)`);
         }
 
         return issues;
+    }
+
+    // ==================== 純離線舒緩紀錄 (localStorage) ====================
+
+    getReliefLogs() {
+        try {
+            const raw = window.localStorage.getItem(this.logStorageKey);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    addReliefLog({ painZoneTitle, culpritName, painQualityLabel, beforeScore, afterScore }) {
+        const logs = this.getReliefLogs();
+        const entry = {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            timestamp: new Date().toISOString(),
+            painZoneTitle: painZoneTitle || '未分類痛區',
+            culpritName: culpritName || '局部激痛點',
+            painQualityLabel: painQualityLabel || '未指定',
+            beforeScore: Number(beforeScore),
+            afterScore: Number(afterScore)
+        };
+        const updated = [entry, ...logs].slice(0, 30);
+        try {
+            window.localStorage.setItem(this.logStorageKey, JSON.stringify(updated));
+        } catch (e) {
+            console.warn('[Model] localStorage 寫入失敗:', e);
+        }
+        return updated;
+    }
+
+    deleteReliefLog(id) {
+        const updated = this.getReliefLogs().filter(item => item.id !== id);
+        try {
+            window.localStorage.setItem(this.logStorageKey, JSON.stringify(updated));
+        } catch (e) {
+            console.warn('[Model] localStorage 更新失敗:', e);
+        }
+        return updated;
+    }
+
+    clearReliefLogs() {
+        try {
+            window.localStorage.removeItem(this.logStorageKey);
+        } catch (e) {
+            // ignore
+        }
+        return [];
+    }
+
+    exportReliefSummaryText() {
+        const logs = this.getReliefLogs();
+        if (logs.length === 0) return '目前尚無舒緩紀錄。';
+        const lines = [
+            '【自我痠痛與放鬆舒緩紀錄摘要（供醫師／物理治療師參考）】',
+            `匯出時間：${new Date().toLocaleString('zh-TW')}`,
+            '----------------------------------------'
+        ];
+        logs.forEach((item, idx) => {
+            const dt = new Date(item.timestamp).toLocaleString('zh-TW', {
+                month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+            });
+            const delta = item.beforeScore - item.afterScore;
+            const trend = delta > 0 ? `改善 -${delta}` : (delta < 0 ? `加重 +${Math.abs(delta)}` : '無變化');
+            lines.push(`${idx + 1}. [${dt}] ${item.painZoneTitle}｜對應：${item.culpritName}｜性質：${item.painQualityLabel}｜痛度：${item.beforeScore} ➔ ${item.afterScore}/10 (${trend})`);
+        });
+        return lines.join('\n');
     }
 }
