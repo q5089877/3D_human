@@ -415,11 +415,11 @@ export class AnatomySceneView {
 
         try {
             await loadMusclesFrom(assets.muscularGLB);
-            this.callbacks.onLoadProgress(100, '3D 痛點診斷系統準備完成', '點擊不舒服的位置，系統自動幫你找深層兇手與按法！', this.totalLoadedMeshes);
+            this.callbacks.onLoadProgress(100, '3D 痛點衛教指南準備完成', '點擊不舒服的位置，查看可能肌群與放鬆參考！', this.totalLoadedMeshes);
         } catch (err) {
             try {
                 await loadMusclesFrom(assets.fallbackMusclesGLB);
-                this.callbacks.onLoadProgress(100, '3D 痛點診斷系統準備完成', '已透過備援線路載入肌肉模型', this.totalLoadedMeshes);
+                this.callbacks.onLoadProgress(100, '3D 痛點衛教指南準備完成', '已透過備援線路載入肌肉模型', this.totalLoadedMeshes);
             } catch (err2) {
                 console.error('[Scene] 肌肉模型載入失敗:', err2);
                 this.callbacks.onLoadProgress(100, '雲端連線受限', '請點擊右上角「匯入本地 .GLB」載入模型檔', this.totalLoadedMeshes);
