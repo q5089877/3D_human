@@ -1,3 +1,45 @@
+export function initCollapsibleTools({ canvasEl, hintEl } = {}) {
+    const wrap = document.getElementById('canvasToolsWrap');
+    const toggleBtn = document.getElementById('btnToolsToggle');
+    const panel = document.getElementById('toolsPanel');
+    if (!wrap || !toggleBtn || !panel) return { setOpen: () => {} };
+
+    const setOpen = (open) => {
+        panel.hidden = !open;
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        toggleBtn.textContent = open ? '✕ 關閉工具' : '⚙ 圖層與工具';
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(panel.hidden);
+    });
+
+    // 防穿透：在工具列內滑動透視滑桿或點擊按鈕時，阻斷事件傳給 Three.js OrbitControls
+    ['pointerdown', 'touchstart', 'wheel'].forEach((evt) => {
+        wrap.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+    });
+
+    // 點擊工具列外部（例如直接去轉動 3D 模型）自動收合
+    document.addEventListener('pointerdown', (e) => {
+        if (!panel.hidden && !wrap.contains(e.target)) {
+            setOpen(false);
+        }
+    });
+
+    // 首次碰觸 3D 畫布後，淡出並收起頂部操作提示
+    const targetCanvas = canvasEl || document.querySelector('#canvas-container canvas') || document.querySelector('canvas');
+    if (targetCanvas && hintEl) {
+        targetCanvas.addEventListener(
+            'pointerdown',
+            () => hintEl.classList.add('is-dismissed'),
+            { once: true, passive: true }
+        );
+    }
+
+    return { setOpen };
+}
+
 export class DiagnosisHUDView {
     constructor() {
         this._hideHudTimer = null;
@@ -98,8 +140,8 @@ export class DiagnosisHUDView {
             btnHideMesh: document.getElementById('btn-hide-mesh'),
             btnFocusSelection: document.getElementById('btn-focus-selection'),
             btnCloseDrawer: document.getElementById('btn-close-drawer'),
-            glbUploader: document.getElementById('glb-uploader'),
-            glbUploaderMobile: document.getElementById('glb-uploader-mobile')
+            gestureHint: document.getElementById('gesture-hint'),
+            glbUploader: document.getElementById('glb-uploader')
         };
     }
 
@@ -116,7 +158,10 @@ export class DiagnosisHUDView {
             btn.addEventListener('click', () => presenter.resetAll());
         });
         document.querySelectorAll('[data-action="open-logs"]').forEach(btn => {
-            btn.addEventListener('click', () => presenter.openReliefLogsModal());
+            btn.addEventListener('click', () => {
+                if (this._toolsCtrl) this._toolsCtrl.setOpen(false);
+                presenter.openReliefLogsModal();
+            });
         });
 
         this.els.quickSymptomsBar.addEventListener('click', (e) => {
@@ -209,13 +254,18 @@ export class DiagnosisHUDView {
 
         const onFileChange = (e) => {
             if (e.target.files && e.target.files[0]) {
+                if (this._toolsCtrl) this._toolsCtrl.setOpen(false);
                 presenter.handleLocalGLBUpload(e.target.files[0]);
                 e.target.value = '';
             }
         };
-        this.els.glbUploader.addEventListener('change', onFileChange);
-        this.els.glbUploaderMobile.addEventListener('change', onFileChange);
+        if (this.els.glbUploader) {
+            this.els.glbUploader.addEventListener('change', onFileChange);
+        }
 
+        this._toolsCtrl = initCollapsibleTools({
+            hintEl: this.els.gestureHint
+        });
         this._bindMobileSheetDrag();
     }
 
@@ -496,7 +546,7 @@ export class DiagnosisHUDView {
 
     updateLayerButtons(layers) {
         const setStyle = (el, active, activeCls, inactiveCls) => {
-            el.className = `px-2 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1 ${active ? activeCls : inactiveCls}`;
+            el.className = `min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5 ${active ? activeCls : inactiveCls}`;
         };
         const off = 'bg-slate-800/60 text-slate-500 border border-slate-700/60';
         setStyle(this.els.toggleSkeleton, layers.skeleton, 'bg-stone-500/20 text-stone-200 border border-stone-400/40', off);
@@ -512,8 +562,7 @@ export class DiagnosisHUDView {
 
     updateHiddenCounter(count) {
         this.els.hiddenCount.textContent = String(count);
-        if (count > 0) this.els.btnRestoreHidden.classList.remove('hidden');
-        else this.els.btnRestoreHidden.classList.add('hidden');
+        this.els.btnRestoreHidden.classList.toggle('is-hidden', count === 0);
     }
 
     updateLogCountBadges(count) {

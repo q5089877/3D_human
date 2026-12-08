@@ -56,6 +56,101 @@
         .metronome-orb {
             transition: transform 1s ease-in-out, background-color 0.4s ease, box-shadow 0.4s ease;
         }
+
+        /* 右上角單一折疊工具列（保留 44px 觸控高度且不攔截 3D 手勢） */
+        .canvas-tools-wrap {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .canvas-tools-wrap > * {
+            pointer-events: auto;
+        }
+        .fab-toggle,
+        .fab-pill {
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(15, 23, 42, 0.86);
+            color: #f3f6fc;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .fab-pill {
+            background: rgba(217, 119, 6, 0.92);
+            border-color: rgba(251, 191, 36, 0.5);
+            color: #fffbeb;
+        }
+        .tools-panel {
+            width: min(268px, calc(100vw - 24px));
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(15, 23, 42, 0.94);
+            color: #e5e9f0;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        .tools-panel[hidden] {
+            display: none;
+        }
+        .tools-group + .tools-group {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .tools-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .tools-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .is-hidden {
+            display: none !important;
+        }
+
+        /* 頂部操作提示首次觸控後平滑淡出並收起空間 */
+        .gesture-hint {
+            transition: opacity 0.35s ease, transform 0.35s ease, max-height 0.35s ease, margin 0.35s ease, padding 0.35s ease;
+            max-height: 72px;
+            overflow: hidden;
+        }
+        .gesture-hint.is-dismissed {
+            opacity: 0;
+            transform: translateY(-6px);
+            max-height: 0;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border-width: 0 !important;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body class="text-slate-100">
@@ -96,111 +191,118 @@
         <pre id="debug-picker-output" class="text-[11px] text-slate-300 whitespace-pre-wrap break-all max-h-48 overflow-y-auto bg-slate-900/90 p-2 rounded-lg border border-slate-800">點擊 3D 模型表面擷取座標...</pre>
     </div>
 
-    <!-- 頂部控制區 -->
+    <!-- 頂部左側精簡控制區（預留右側給折疊工具鈕，避免手機重疊） -->
     <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-auto z-20 flex flex-col gap-2 sm:w-80 pointer-events-none">
-        <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-amber-500/40 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-hand-pointer text-amber-300 text-[11px]"></i>
-                </div>
-                <div class="truncate">
-                    <div class="text-xs font-bold text-amber-200 truncate">點哪裡痛 ➔ 找真兇、按法與運動</div>
-                    <div class="hidden sm:block text-[11px] text-slate-300">單指旋轉 · 雙指縮放 · 深層肌自動透視</div>
-                </div>
-            </div>
-            <div class="flex items-center gap-1 sm:hidden shrink-0">
-                <button data-action="open-logs" class="px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-sky-300 border border-slate-700 flex items-center gap-1" title="舒緩紀錄">
-                    <i class="fa-solid fa-clock-rotate-left"></i>
-                    <span class="log-count-badge text-[10px] font-mono">0</span>
-                </button>
-                <button data-action="reset-all" class="px-2.5 py-1.5 rounded-xl bg-slate-800 active:bg-slate-700 text-xs text-slate-200 border border-slate-700" title="重置">
-                    <i class="fa-solid fa-rotate-left"></i>
-                </button>
-            </div>
-        </div>
-
-        <div class="pointer-events-auto relative">
-            <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 shadow-xl focus-within:border-sky-500 transition">
+        <div class="pointer-events-auto relative pr-[132px] sm:pr-0">
+            <div class="flex items-center min-h-[44px] bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 shadow-xl focus-within:border-sky-500 transition">
                 <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs mr-2"></i>
-                <input type="text" id="anatomy-search" placeholder="搜症狀、肌肉或穴道 (如: 膏肓痛、落枕、髂肌)..." class="bg-transparent border-none outline-none text-xs text-white placeholder-slate-400 w-full">
+                <input type="text" id="anatomy-search" placeholder="搜症狀、肌肉或穴道..." class="bg-transparent border-none outline-none text-xs text-white placeholder-slate-400 w-full">
                 <button id="clear-search" class="hidden text-slate-400 hover:text-white text-xs ml-1 p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="search-results" class="hidden mt-1.5 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl max-h-60 overflow-y-auto divide-y divide-slate-800/80"></div>
         </div>
 
         <div id="quick-symptoms-bar" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <button id="btn-restore-hidden" class="hidden shrink-0 px-2.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-[11px] text-sky-300 font-medium shadow-md">
-                <i class="fa-solid fa-eye mr-1"></i>還原剝離 (<span id="hidden-count">0</span>)
-            </button>
             <!-- 快捷症狀按鈕由 data/pain-zones.json 動態生成 -->
+        </div>
+
+        <!-- 首次觸控 3D 畫布即淡出退場的操作提示 -->
+        <div id="gesture-hint" class="gesture-hint pointer-events-none bg-slate-900/80 backdrop-blur-md border border-amber-500/40 rounded-2xl px-3 py-2 shadow-lg flex items-center gap-2 self-start">
+            <div class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-hand-pointer text-amber-300 text-[10px]"></i>
+            </div>
+            <div class="text-[11px] text-amber-100/95 leading-tight">
+                <span class="font-semibold text-amber-200">點擊痛處 ➔ 找真兇與按法</span>
+                <span class="block text-[10px] text-slate-300">單指旋轉 · 雙指縮放 · 深層肌自動透視</span>
+            </div>
         </div>
     </header>
 
-    <!-- 右上角：桌機版快捷縮放、離線紀錄與工具列 -->
-    <div class="fixed top-4 right-4 z-20 hidden sm:flex items-center gap-2">
-        <button data-action="open-logs" class="bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 rounded-full px-3.5 py-2 text-xs font-medium text-slate-200 shadow-xl transition flex items-center gap-1.5" title="查看離線舒緩紀錄與匯出就醫摘要">
-            <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
-            <span>舒緩紀錄</span>
-            <span class="log-count-badge px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-mono">0</span>
-        </button>
-        <div class="flex items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 shadow-xl">
-            <button data-zoom="-0.8" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="放大">
-                <i class="fa-solid fa-plus text-xs"></i>
+    <!-- 右上角單一折疊工具列（包外殼、保留原本所有按鈕 id 與事件） -->
+    <div class="canvas-tools-wrap" id="canvasToolsWrap">
+        <div class="flex items-center gap-2">
+            <!-- 條件顯示：剝離數大於 0 時才浮出 -->
+            <button type="button" id="btn-restore-hidden" class="fab-pill is-hidden">
+                <i class="fa-solid fa-eye text-xs"></i>
+                <span>還原剝離 (<span id="hidden-count">0</span>)</span>
             </button>
-            <button data-zoom="0.8" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="縮小">
-                <i class="fa-solid fa-minus text-xs"></i>
-            </button>
-            <button data-action="reset-all" class="w-8 h-8 rounded-full hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" title="重置視角與標記">
-                <i class="fa-solid fa-rotate-left text-xs"></i>
+
+            <!-- 唯一常駐的折疊觸發鈕 -->
+            <button type="button" id="btnToolsToggle" class="fab-toggle" aria-expanded="false" aria-controls="toolsPanel">
+                <span>⚙ 圖層與工具</span>
             </button>
         </div>
-        <label class="cursor-pointer bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-sky-500/40 rounded-full px-3.5 py-2 text-xs font-medium text-sky-300 shadow-xl transition flex items-center gap-1.5" title="匯入本地 .GLB 模型">
-            <i class="fa-solid fa-cube"></i> <span>本地 .GLB</span>
-            <input type="file" id="glb-uploader" accept=".glb,.gltf" class="hidden">
-        </label>
-    </div>
 
-    <!-- 底部中央：控制列（正/背/左/右一鍵轉鏡 + 圖層 + 透視滑桿） -->
-    <div id="bottom-toolbar" class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl shadow-2xl w-[calc(100vw-1.5rem)] sm:w-auto max-w-2xl transition-opacity duration-200">
-        <div class="flex items-center justify-between w-full sm:w-auto gap-1.5">
-            <div class="flex items-center gap-0.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
-                <button data-view="front" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">正</button>
-                <button data-view="back" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">背</button>
-                <button data-view="left" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">左</button>
-                <button data-view="right" class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">右</button>
+        <!-- 折疊面板：收納低頻圖層、透視、紀錄、縮放與本地匯入 -->
+        <div id="toolsPanel" class="tools-panel" hidden>
+            <div class="tools-group">
+                <div class="tools-label">解剖圖層</div>
+                <div class="tools-grid">
+                    <button id="toggle-skeleton" class="min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center justify-center gap-1.5" title="骨骼">
+                        <i class="fa-solid fa-bone"></i> <span>骨骼</span>
+                    </button>
+                    <button id="toggle-muscles" class="min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center justify-center gap-1.5" title="肌肉">
+                        <i class="fa-solid fa-dumbbell"></i> <span>肌肉</span>
+                    </button>
+                    <button id="toggle-fascia" class="min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center justify-center gap-1.5" title="表層筋膜">
+                        <i class="fa-solid fa-layer-group"></i> <span>筋膜</span>
+                    </button>
+                    <button id="toggle-all-acupoints" class="min-h-[40px] px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center justify-center gap-1.5" title="全部穴道">
+                        <i class="fa-solid fa-bullseye"></i> <span>全穴位</span>
+                    </button>
+                </div>
             </div>
 
-            <div class="flex items-center gap-1">
-                <button id="toggle-skeleton" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-stone-500/20 text-stone-200 border border-stone-400/40 transition flex items-center gap-1" title="骨骼">
-                    <i class="fa-solid fa-bone"></i> <span class="hidden md:inline">骨骼</span>
+            <div class="tools-group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="tools-label !mb-0 flex items-center gap-1.5">
+                        <i class="fa-regular fa-eye text-sky-400"></i> 表層透視
+                    </span>
+                    <span id="xray-value" class="text-xs font-mono text-sky-300">0%</span>
+                </div>
+                <input type="range" id="xray-slider" min="0" max="100" value="0" class="xray-slider w-full">
+            </div>
+
+            <div class="tools-group">
+                <div class="tools-label">縮放與重置</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button data-zoom="-0.8" class="min-h-[40px] rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs flex items-center justify-center gap-1 transition" title="放大">
+                        <i class="fa-solid fa-plus text-[11px]"></i> 放大
+                    </button>
+                    <button data-zoom="0.8" class="min-h-[40px] rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs flex items-center justify-center gap-1 transition" title="縮小">
+                        <i class="fa-solid fa-minus text-[11px]"></i> 縮小
+                    </button>
+                    <button data-action="reset-all" class="min-h-[40px] rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs flex items-center justify-center gap-1 transition" title="重置視角與標記">
+                        <i class="fa-solid fa-rotate-left text-[11px]"></i> 重置
+                    </button>
+                </div>
+            </div>
+
+            <div class="tools-group tools-actions">
+                <button data-action="open-logs" class="min-h-[42px] w-full px-3 py-2 rounded-xl bg-slate-800/85 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 transition flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-sky-400"></i> 離線舒緩紀錄
+                    </span>
+                    <span class="log-count-badge px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-mono">0</span>
                 </button>
-                <button id="toggle-muscles" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition flex items-center gap-1" title="肌肉">
-                    <i class="fa-solid fa-dumbbell"></i> <span class="hidden md:inline">肌肉</span>
-                </button>
-                <button id="toggle-fascia" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="表層筋膜">
-                    <i class="fa-solid fa-layer-group"></i> <span class="hidden md:inline">筋膜</span>
-                </button>
-                <button id="toggle-all-acupoints" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-500 border border-slate-700/60 transition flex items-center gap-1" title="全部穴道">
-                    <i class="fa-solid fa-bullseye"></i> <span class="hidden md:inline">全穴位</span>
-                </button>
-                <label class="sm:hidden cursor-pointer px-2 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center gap-1">
-                    <i class="fa-solid fa-cube"></i>
-                    <input type="file" id="glb-uploader-mobile" accept=".glb,.gltf" class="hidden">
+                <label class="cursor-pointer min-h-[42px] w-full px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-medium text-sky-300 transition flex items-center justify-center gap-2" title="匯入本地 .GLB 模型">
+                    <i class="fa-solid fa-cube"></i> <span>匯入本地 .GLB 模型</span>
+                    <input type="file" id="glb-uploader" accept=".glb,.gltf" class="hidden">
                 </label>
             </div>
         </div>
-
-        <div class="flex items-center gap-2 px-2.5 py-1.5 sm:py-1 bg-slate-950/60 rounded-xl border border-slate-800 w-full sm:w-auto">
-            <span class="text-xs font-medium text-slate-300 flex items-center gap-1 whitespace-nowrap">
-                <i class="fa-regular fa-eye text-sky-400"></i> 透視
-            </span>
-            <input type="range" id="xray-slider" min="0" max="100" value="0" class="xray-slider flex-1 sm:w-24">
-            <span id="xray-value" class="text-xs font-mono text-slate-400 w-8 text-right">0%</span>
-        </div>
     </div>
 
-    <!-- 響應式痛點診斷抽屜（手機：三段式可拖曳 Bottom Sheet 16%/48%/85%；桌機：右側面板） -->
-    <aside id="info-drawer" class="fixed inset-x-0 bottom-0 h-[48dvh] sm:inset-x-auto sm:top-16 sm:bottom-20 sm:right-4 sm:h-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%]">
+    <!-- 底部中央：極簡常駐視角列（正 / 背 / 左 / 右） -->
+    <div id="bottom-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-slate-900/88 backdrop-blur-xl border border-slate-700/80 p-1.5 rounded-full shadow-2xl transition-opacity duration-200">
+        <button data-view="front" class="min-h-[38px] min-w-[44px] px-3 rounded-full text-xs font-semibold text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">正</button>
+        <button data-view="back" class="min-h-[38px] min-w-[44px] px-3 rounded-full text-xs font-semibold text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">背</button>
+        <button data-view="left" class="min-h-[38px] min-w-[44px] px-3 rounded-full text-xs font-semibold text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">左</button>
+        <button data-view="right" class="min-h-[38px] min-w-[44px] px-3 rounded-full text-xs font-semibold text-slate-200 active:bg-slate-700 hover:bg-slate-800 transition">右</button>
+    </div>
+
+    <!-- 響應式痛點診斷抽屜（z-40 確保高於右上角折疊工具列 z-30） -->
+    <aside id="info-drawer" class="fixed inset-x-0 bottom-0 h-[48dvh] sm:inset-x-auto sm:top-16 sm:bottom-20 sm:right-4 sm:h-auto sm:w-96 z-40 bg-slate-900/95 backdrop-blur-xl border-t sm:border border-slate-700/80 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%]">
         <!-- 手機拖曳把手（支援上下滑動三段高度 + 點擊循環切換） -->
         <div id="drawer-drag-handle" class="sm:hidden w-full pt-2.5 pb-1.5 flex flex-col items-center justify-center gap-1 shrink-0 cursor-grab active:cursor-grabbing touch-none">
             <div class="w-11 h-1.5 rounded-full bg-slate-600"></div>
